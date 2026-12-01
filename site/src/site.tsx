@@ -24,6 +24,49 @@ const copyrightYear = new Date().getFullYear();
 const copyrightYears =
   copyrightYear <= 2026 ? '2026' : `2026-${String(copyrightYear).slice(-2)}`;
 
+function ChromeIcon() {
+  return (
+    <svg
+      className="brand-icon chrome-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="11" fill="#fbbc04" />
+      <path
+        d="M12 1a11 11 0 0 1 9.53 5.5H12a5.5 5.5 0 0 0-4.76 2.75L4.5 4.75A11 11 0 0 1 12 1Z"
+        fill="#ea4335"
+      />
+      <path
+        d="M21.53 6.5A11 11 0 0 1 7 22l3.18-5.5a5.5 5.5 0 0 0 5.02-7.75h6.33Z"
+        fill="#34a853"
+      />
+      <circle
+        cx="12"
+        cy="12"
+        r="4.25"
+        fill="#4285f4"
+        stroke="#fff"
+        strokeWidth="1.2"
+      />
+    </svg>
+  );
+}
+
+function GitHubIcon() {
+  return (
+    <svg
+      className="brand-icon github-icon"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path
+        fill="currentColor"
+        d="M12 .5a12 12 0 0 0-3.8 23.38c.6.11.82-.26.82-.58v-2.05c-3.34.73-4.04-1.42-4.04-1.42-.55-1.39-1.33-1.76-1.33-1.76-1.09-.75.08-.74.08-.74 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.49 1 .11-.78.42-1.3.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18.77.84 1.23 1.91 1.23 3.22 0 4.61-2.81 5.63-5.48 5.92.43.37.81 1.1.81 2.22 0 1.6-.01 2.9-.01 3.29 0 .32.22.69.83.58A12 12 0 0 0 12 .5Z"
+      />
+    </svg>
+  );
+}
+
 function Reveal({
   children,
   className,
@@ -96,6 +139,7 @@ function LandingPage() {
             target="_blank"
             rel="noreferrer"
           >
+            <GitHubIcon />
             GitHub <span className="arrow-icon" aria-hidden="true">↗</span>
           </a>
         </nav>
@@ -150,6 +194,7 @@ function LandingPage() {
                   target="_blank"
                   rel="noreferrer"
                 >
+                  <ChromeIcon />
                   Download for Chrome{' '}
                   <span className="arrow-icon" aria-hidden="true">
                     ↓
@@ -157,11 +202,12 @@ function LandingPage() {
                 </a>
                 <a
                   className="button button-outline hero-button"
-                  href={githubUrl}
+                  href={releaseUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  View source{' '}
+                  <GitHubIcon />
+                  Release packages{' '}
                   <span className="arrow-icon" aria-hidden="true">
                     ↗
                   </span>
@@ -175,28 +221,6 @@ function LandingPage() {
               >
                 Chrome desktop <span>·</span> Music only <span>·</span> Last.fm
               </motion.p>
-              <div className="hero-benefits" aria-label="Trackmark benefits">
-                <span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M13 2 5 13h6l-1 9 9-12h-6z" />
-                  </svg>
-                  Rust + WebAssembly
-                </span>
-                <span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 2 20 5v6c0 5-3 9-8 11-5-2-8-6-8-11V5z" />
-                    <path d="m8.5 12 2.2 2.2 4.8-5" />
-                  </svg>
-                  No Trackmark server
-                </span>
-                <span>
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 3 21 8v8l-9 5-9-5V8z" />
-                    <path d="m3.5 8 8.5 5 8.5-5M12 13v8" />
-                  </svg>
-                  Open source
-                </span>
-              </div>
             </div>
 
             <motion.div
@@ -462,6 +486,7 @@ function LandingPage() {
                       strokeLinejoin="round"
                     />
                   </svg>
+                    <ChromeIcon />
                   Chrome Web Store
                   <span className="arrow-icon" aria-hidden="true">
                     ↗
@@ -476,12 +501,14 @@ function LandingPage() {
                   folder in Chrome. GitHub installs need manual updates.
                 </p>
                 <a href={downloadUrl} target="_blank" rel="noreferrer">
+                  <GitHubIcon />
                   Download latest ZIP{' '}
                   <span className="arrow-icon" aria-hidden="true">
                     ↓
                   </span>
                 </a>
                 <a href={releaseUrl} target="_blank" rel="noreferrer">
+                  <GitHubIcon />
                   Release details{' '}
                   <span className="arrow-icon" aria-hidden="true">
                     ↗
@@ -511,6 +538,7 @@ function LandingPage() {
                   target="_blank"
                   rel="noreferrer"
                 >
+                  <GitHubIcon />
                   GitHub releases{' '}
                   <span className="arrow-icon" aria-hidden="true">
                     ↗
@@ -522,6 +550,7 @@ function LandingPage() {
                   target="_blank"
                   rel="noreferrer"
                 >
+                  <GitHubIcon />
                   View on GitHub
                 </a>
               </div>
@@ -570,13 +599,7 @@ function LandingPage() {
             </span>
           </div>
           <div className="footer-links">
-            <a href={githubUrl} target="_blank" rel="noreferrer">
-              GitHub
-            </a>
             <a href="#install">Install</a>
-            <a href="https://kuberbassi.com" target="_blank" rel="noreferrer">
-              kuberbassi.com
-            </a>
             <a href="./privacy/">Privacy</a>
             <a href="mailto:me@kuberbassi.com">me@kuberbassi.com</a>
           </div>

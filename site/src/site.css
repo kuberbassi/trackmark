@@ -18,7 +18,7 @@
 }
 
 html {
-  scroll-behavior: auto;
+  scroll-behavior: smooth;
   scroll-padding-top: 84px;
   background: var(--paper);
 }
@@ -100,6 +100,9 @@ a:focus-visible {
 }
 
 .nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 16px;
   border: 1px solid var(--ink);
   border-radius: 999px;
@@ -121,6 +124,25 @@ a:focus-visible {
   display: inline-block;
   text-decoration: none;
   transition: transform 160ms ease;
+}
+
+.brand-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.button .brand-icon,
+.store-button .brand-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.install-card a .brand-icon,
+.footer-links .brand-icon {
+  width: 16px;
+  height: 16px;
 }
 
 .nav-cta:hover .arrow-icon,
@@ -292,45 +314,6 @@ a:focus-visible {
 .hero-footnote span {
   margin: 0 5px;
   color: var(--red);
-}
-
-.hero-benefits {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  margin-top: 23px;
-  color: #514d48;
-}
-
-.hero-benefits span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 13px;
-  border-right: 1px solid var(--line);
-  font-size: 12px;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.hero-benefits span:first-child {
-  padding-left: 0;
-}
-
-.hero-benefits span:last-child {
-  padding-right: 0;
-  border-right: 0;
-}
-
-.hero-benefits svg {
-  width: 17px;
-  height: 17px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.7;
 }
 
 .hero-art {
@@ -1124,6 +1107,12 @@ a:focus-visible {
   font-weight: 650;
 }
 
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 @media (max-width: 900px) {
   .hero-section {
     min-height: auto;
@@ -1208,20 +1197,6 @@ a:focus-visible {
     justify-self: start;
     margin-left: 4px;
     padding: 17px;
-  }
-
-  .hero-benefits {
-    gap: 8px 0;
-  }
-
-  .hero-benefits span {
-    padding-right: 9px;
-    padding-left: 9px;
-    font-size: 11px;
-  }
-
-  .hero-benefits span:first-child {
-    padding-left: 0;
   }
 
   .art-track {
