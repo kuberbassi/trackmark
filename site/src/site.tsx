@@ -447,6 +447,7 @@ function LandingPage() {
             <a href="https://kuberbassi.com" target="_blank" rel="noreferrer">
               kuberbassi.com
             </a>
+            <a href="./privacy/">Privacy</a>
             <a href="mailto:me@kuberbassi.com">me@kuberbassi.com</a>
           </div>
         </footer>

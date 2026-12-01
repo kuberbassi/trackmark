@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f0e7">
+    <meta
+      name="description"
+      content="Trackmark privacy policy: what the extension reads, stores, and sends to YouTube and Last.fm."
+    >
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://trackmark.kuberbassi.com/privacy/">
+    <link rel="icon" type="image/svg+xml" href="../assets/trackmark.svg">
+    <title>Privacy Policy | Trackmark</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Segoe UI", Arial, sans-serif;
+        color: #171615;
+        background: #f5f0e7;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 28px 20px 56px;
+      }
+
+      a {
+        color: #b51f19;
+        text-underline-offset: 3px;
+      }
+
+      .page {
+        width: min(100%, 760px);
+        margin: 0 auto;
+      }
+
+      .topbar,
+      .brand,
+      .back-link {
+        display: flex;
+        align-items: center;
+      }
+
+      .topbar {
+        justify-content: space-between;
+        gap: 20px;
+        margin: 4px 0 42px;
+      }
+
+      .brand {
+        gap: 10px;
+        color: #171615;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-decoration: none;
+      }
+
+      .brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+
+      .back-link {
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      main {
+        padding: clamp(26px, 6vw, 56px);
+        border: 1px solid #d8d1c7;
+        border-radius: 22px;
+        background: #fffdf8;
+        box-shadow: 0 18px 50px #1716150a;
+      }
+
+      .eyebrow {
+        margin: 0 0 14px;
+        color: #c91f18;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      h1 {
+        margin-bottom: 12px;
+        font-size: clamp(34px, 7vw, 54px);
+        line-height: 1.05;
+        letter-spacing: -0.045em;
+      }
+
+      .intro {
+        max-width: 580px;
+        margin-bottom: 12px;
+        color: #514d48;
+        font-size: 17px;
+        line-height: 1.65;
+      }
+
+      .effective {
+        margin-bottom: 36px;
+        color: #77716a;
+        font-size: 12px;
+      }
+
+      section {
+        padding: 23px 0;
+        border-top: 1px solid #e8e2d9;
+      }
+
+      h2 {
+        margin-bottom: 9px;
+        font-size: 18px;
+        letter-spacing: -0.02em;
+      }
+
+      p,
+      li {
+        color: #514d48;
+        font-size: 14px;
+        line-height: 1.7;
+      }
+
+      p:last-child,
+      ul:last-child {
+        margin-bottom: 0;
+      }
+
+      ul {
+        margin: 8px 0 0;
+        padding-left: 21px;
+      }
+
+      li + li {
+        margin-top: 6px;
+      }
+
+      .contact {
+        margin-top: 8px;
+      }
+
+      @media (max-width: 480px) {
+        body {
+          padding: 18px 14px 36px;
+        }
+
+        .topbar {
+          margin-bottom: 24px;
+        }
+
+        .back-link {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header class="topbar">
+        <a class="brand" href="/">
+          <img src="../assets/trackmark.svg" alt="">
+          <span>TRACKMARK</span>
+        </a>
+        <a class="back-link" href="/">Back to Trackmark <span aria-hidden="true">↗</span></a>
+      </header>
+
+      <main>
+        <p class="eyebrow">Plain-language privacy</p>
+        <h1>Privacy policy</h1>
+        <p class="intro">
+          Trackmark is a Chrome extension that sends eligible YouTube music
+          playback to Last.fm. It has no Trackmark account service, listening
+          history server, advertising, or cross-device sync.
+        </p>
+        <p class="effective">Effective December 1, 2026</p>
+
+        <section>
+          <h2>Information Trackmark handles</h2>
+          <ul>
+            <li>
+              <strong>YouTube playback and video details:</strong> the active
+              video identifier, title, channel, music metadata, and playback
+              state and timing. Trackmark uses these to identify eligible music
+              and calculate listening time.
+            </li>
+            <li>
+              <strong>Last.fm account details:</strong> after you authorize
+              Trackmark, your Last.fm username and session key are stored in
+              Chrome extension storage so the extension can connect to your
+              account.
+            </li>
+            <li>
+              <strong>Settings and pending scrobbles:</strong> your scrobbling
+              preferences and the artist, track, album, and timestamp for
+              scrobbles waiting to be retried.
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>How information is used and shared</h2>
+          <p>
+            Trackmark reads playback and metadata on YouTube and may request
+            video details from YouTube to check whether a video is music. It
+            sends qualifying track details to Last.fm for Now Playing updates
+            and scrobbles. If you like or unlike a verified YouTube music video,
+            Trackmark can send that requested change to Last.fm.
+          </p>
+          <p>
+            These requests go directly between the extension and YouTube or
+            Last.fm over HTTPS. Trackmark does not receive or relay this
+            information through a Trackmark-operated server, and does not sell
+            it or use it for advertising or unrelated purposes.
+          </p>
+          <p>
+            YouTube and Last.fm handle information they receive under their own
+            policies:
+            <a href="https://policies.google.com/privacy">Google Privacy Policy</a>
+            and <a href="https://www.last.fm/legal/privacy">Last.fm Privacy Policy</a>.
+          </p>
+        </section>
+
+        <section>
+          <h2>Storage and retention</h2>
+          <p>
+            Account details, preferences, and the retry queue are kept in
+            Chrome's local extension storage in your current browser profile.
+            Temporary playback state is kept in session storage. Trackmark
+            does not use Chrome Sync. A pending scrobble is removed after
+            Last.fm accepts it, or you can remove it from the retry queue.
+          </p>
+          <p>
+            You can disconnect Last.fm in Trackmark settings. This removes the
+            saved Last.fm session key. You can also remove queued scrobbles or
+            remove Trackmark from Chrome.
+          </p>
+        </section>
+
+        <section>
+          <h2>Contact</h2>
+          <p class="contact">
+            Questions about this policy?
+            <a href="mailto:me@kuberbassi.com">me@kuberbassi.com</a>.
+          </p>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

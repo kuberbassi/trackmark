@@ -26,6 +26,11 @@ await build({
 });
 
 await cp(path.join(sourceDir, 'index.html'), path.join(outputDir, 'index.html'));
+await mkdir(path.join(outputDir, 'privacy'), { recursive: true });
+await cp(
+  path.join(sourceDir, 'privacy', 'index.html'),
+  path.join(outputDir, 'privacy', 'index.html'),
+);
 for (const file of ['robots.txt', 'sitemap.xml', 'llms.txt', 'llms-full.txt']) {
   await cp(path.join(sourceDir, file), path.join(outputDir, file));
 }
