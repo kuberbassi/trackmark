@@ -1,5 +1,5 @@
 import type { YouTubeMetadata } from './shared';
-import { isMusicSource } from './shared';
+import { hasPlaybackRestarted, isMusicSource } from './shared';
 import { parseYouTubeTitle } from './youtube-title';
 
 (() => {
@@ -353,8 +353,13 @@ import { parseYouTubeTitle } from './youtube-title';
       lastTimeSeconds = currentTimeSeconds;
     } else if (
       isPlaying &&
-      !wasPlaying &&
-      (ended || (lastTimeSeconds > 10 && currentTimeSeconds < 2))
+      hasPlaybackRestarted(
+        ended,
+        lastTimeSeconds,
+        currentTimeSeconds,
+        durationSeconds,
+        wasPlaying,
+      )
     ) {
       instanceId = crypto.randomUUID();
       startedAtSeconds = 0;

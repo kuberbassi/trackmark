@@ -26,7 +26,8 @@ on YouTube. Qualifying plays go straight from the browser to Last.fm.
 
 ## What it does
 
-- Counts real listening time; pauses, ads, and large seeks do not count.
+- Counts real listening time; pauses, ads, and large seeks do not count. A
+  completed repeat is counted once.
 - Checks music metadata before scrobbling a YouTube video.
 - Shows playback and Last.fm status in the popup and on YouTube.
 - Keeps failed scrobbles in a local retry queue.

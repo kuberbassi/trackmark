@@ -8,6 +8,8 @@ server or cross-device history sync.
 
 - Rust/WebAssembly counts observed playback and signs Last.fm requests.
 - TypeScript reads player state, verifies YouTube music, and builds metadata.
+- A completed repeat starts a fresh playback instance; player updates within one
+  listen do not create extra scrobbles.
 - React and Framer Motion power the popup and settings page.
 - Account authorization, preferences, and retryable scrobbles stay in Chrome
   storage.

@@ -13,6 +13,27 @@ export function isMusicSource(value: unknown): value is MusicSource {
   );
 }
 
+export function hasPlaybackRestarted(
+  ended: boolean,
+  previousTimeSeconds: number,
+  currentTimeSeconds: number,
+  durationSeconds: number,
+  wasPlaying: boolean,
+): boolean {
+  if (ended) return true;
+
+  const restartedAtBeginning =
+    previousTimeSeconds > 10 && currentTimeSeconds < 10;
+  if (!restartedAtBeginning || !wasPlaying) return restartedAtBeginning;
+
+  const endTolerance = Math.max(8, durationSeconds * 0.05);
+  return (
+    Number.isFinite(durationSeconds) &&
+    durationSeconds > 0 &&
+    previousTimeSeconds >= durationSeconds - endTolerance
+  );
+}
+
 export interface PlayerSnapshot {
   videoId: string;
   trackId: string;
