@@ -42,6 +42,8 @@ manual and do not self-update. Trackmark has no account server, hosted
 listening database, or cross-device history sync. Last.fm account session data
 stays in Chrome storage.
 
+Privacy policy: https://trackmark.kuberbassi.com/privacy/
+
 ## Project links
 
 - Website: https://trackmark.kuberbassi.com/

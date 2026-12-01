@@ -75,3 +75,5 @@ Trackmark has no listening-data server. YouTube metadata is read to identify
 music; scrobbles are sent directly to Last.fm. Last.fm session data stays in
 Chrome storage. The extension's Last.fm application credentials are visible in
 any distributed package and must not be treated as private.
+
+See the [Trackmark privacy policy](https://trackmark.kuberbassi.com/privacy/).

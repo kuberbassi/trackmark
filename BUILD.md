@@ -31,7 +31,8 @@ unpacked**. Reload the YouTube tab after reloading the extension.
 1. Sign in to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/).
 2. Choose **Add new item** and upload `trackmark.zip`.
 3. Add the name, short and full descriptions, screenshots, icon, support email,
-   privacy disclosures, and distribution settings.
+   privacy disclosures, and distribution settings. Use the published
+   [Trackmark privacy policy](https://trackmark.kuberbassi.com/privacy/) URL.
 4. Submit for review. After approval, copy the listing URL and update the
    `chromeStoreUrl` value in `site/src/site.tsx`.
 
