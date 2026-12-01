@@ -14,6 +14,12 @@ const githubUrl = 'https://github.com/kuberbassi/trackmark';
 const releaseUrl = 'https://github.com/kuberbassi/trackmark/releases';
 const downloadUrl =
   'https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip';
+const tickerFeatures = [
+  'LOCAL BY DESIGN',
+  'PLAYBACK-AWARE',
+  'RUST + WEBASSEMBLY',
+  'LAST.FM ONLY',
+];
 const copyrightYear = new Date().getFullYear();
 const copyrightYears =
   copyrightYear <= 2026 ? '2026' : `2026-${String(copyrightYear).slice(-2)}`;
@@ -80,7 +86,7 @@ function LandingPage() {
             <span>TRACKMARK</span>
           </a>
           <div className="site-nav-links">
-            <a href="#why-trackmark">Why Trackmark</a>
+            <a href="#why-trackmark">Features</a>
             <a href="#how-it-works">How it works</a>
             <a href="#install">Install</a>
           </div>
@@ -140,13 +146,13 @@ function LandingPage() {
               >
                 <a
                   className="button button-primary hero-button"
-                  href={releaseUrl}
+                  href={downloadUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  GitHub releases{' '}
+                  Download for Chrome{' '}
                   <span className="arrow-icon" aria-hidden="true">
-                    ↗
+                    ↓
                   </span>
                 </a>
                 <a
@@ -169,11 +175,34 @@ function LandingPage() {
               >
                 Chrome desktop <span>·</span> Music only <span>·</span> Last.fm
               </motion.p>
+              <div className="hero-benefits" aria-label="Trackmark benefits">
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M13 2 5 13h6l-1 9 9-12h-6z" />
+                  </svg>
+                  Rust + WebAssembly
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2 20 5v6c0 5-3 9-8 11-5-2-8-6-8-11V5z" />
+                    <path d="m8.5 12 2.2 2.2 4.8-5" />
+                  </svg>
+                  No Trackmark server
+                </span>
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 3 21 8v8l-9 5-9-5V8z" />
+                    <path d="m3.5 8 8.5 5 8.5-5M12 13v8" />
+                  </svg>
+                  Open source
+                </span>
+              </div>
             </div>
 
             <motion.div
               className="hero-art"
-              aria-label="Trackmark playback preview"
+              role="img"
+              aria-label="Illustrative Trackmark extension preview with a connected Last.fm account, sample track, and auto-scrobble setting"
               initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={
@@ -183,13 +212,29 @@ function LandingPage() {
               }
             >
               <div className="art-topline">
-                <span className="art-indicator" />
-                LIVE FROM YOUR BROWSER
-                <span className="art-menu">···</span>
+                <div className="art-brand">
+                  <img src="./assets/trackmark.svg" alt="" />
+                  <span>
+                    <strong>TRACKMARK</strong>
+                    <small>LAST.FM SCROBBLER</small>
+                  </span>
+                </div>
+                <span className="art-preview-tag">PREVIEW</span>
+              </div>
+              <div className="art-account-card">
+                <span className="art-connected-dot" />
+                <span className="art-account-copy">
+                  <strong>Connected to Last.fm</strong>
+                  <small>Your browser is linked</small>
+                </span>
+                <span className="art-menu" aria-hidden="true">···</span>
               </div>
               <div className="art-track">
                 <div className="art-cover">
-                  <img src="./assets/trackmark.svg" alt="" />
+                  <svg viewBox="0 0 80 80" aria-hidden="true">
+                    <path d="M14 53 29 37l10 9 12-18 17 25" />
+                    <circle cx="57" cy="19" r="5" />
+                  </svg>
                 </div>
                 <div className="art-track-copy">
                   <span className="art-label">NOW PLAYING</span>
@@ -197,22 +242,11 @@ function LandingPage() {
                   <span>Trackmark Sessions</span>
                 </div>
                 <div className="art-equalizer" aria-hidden="true">
-                  {[0, 1, 2, 3, 4].map((bar) => (
-                    <motion.span
-                      key={bar}
-                      animate={
-                        reduceMotion
-                          ? { scaleY: 0.55 }
-                          : { scaleY: [0.35, 1, 0.5, 0.85, 0.35] }
-                      }
-                      transition={{
-                        duration: 1.1 + bar * 0.12,
-                        repeat: Infinity,
-                        ease: 'easeInOut',
-                        delay: bar * 0.08,
-                      }}
-                    />
-                  ))}
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
                 </div>
               </div>
               <div className="art-progress">
@@ -223,27 +257,27 @@ function LandingPage() {
                 />
               </div>
               <div className="art-bottomline">
-                <span>LISTENING TIME COUNTS</span>
+                <span>PLAYING · SCROBBLE ELIGIBLE</span>
                 <strong>01:42 <i>/</i> 02:56</strong>
               </div>
-              <motion.div
-                className="scrobble-stamp"
-                initial={
-                  reduceMotion
-                    ? false
-                    : { opacity: 0, scale: 0.9, rotate: -9 }
-                }
-                animate={{ opacity: 1, scale: 1, rotate: -5 }}
-                transition={{
-                  duration: reduceMotion ? 0 : 0.5,
-                  delay: 0.45,
-                  ease: 'easeOut',
-                }}
-              >
-                <span>LOCAL</span>
-                <strong>SCROBBLE</strong>
-                <span>NO SERVER NEEDED</span>
-              </motion.div>
+              <div className="art-toggle-card">
+                <span className="art-toggle-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 10v4m4-8v12m4-9v6m4-11v16m4-10v4" />
+                  </svg>
+                </span>
+                <span className="art-toggle-copy">
+                  <strong>Auto scrobble</strong>
+                  <small>When playback qualifies</small>
+                </span>
+                <span className="art-switch" aria-hidden="true">
+                  <i />
+                </span>
+              </div>
+              <div className="art-meta-row">
+                <span>Queue empty</span>
+                <span>Verified by YouTube Music</span>
+              </div>
             </motion.div>
           </section>
 
@@ -256,8 +290,12 @@ function LandingPage() {
                 <div className="ticker-group" key={copy}>
                   {[0, 1].map((repeat) => (
                     <span className="ticker-set" key={repeat}>
-                      LOCAL BY DESIGN <i>✳</i> PLAYBACK-AWARE <i>✳</i> RUST +
-                      WEBASSEMBLY <i>✳</i> LAST.FM ONLY <i>✳</i>
+                      {tickerFeatures.map((feature) => (
+                        <span className="ticker-pair" key={feature}>
+                          <span>{feature}</span>
+                          <i>✳</i>
+                        </span>
+                      ))}
                     </span>
                   ))}
                 </div>
