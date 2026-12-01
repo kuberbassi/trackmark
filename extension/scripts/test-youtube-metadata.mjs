@@ -28,13 +28,29 @@ const sharedBundle = await build({
 const sharedUrl = `data:text/javascript;base64,${Buffer.from(
   sharedBundle.outputFiles[0].text,
 ).toString('base64')}`;
-const { hasPlaybackRestarted, isMusicSource } = await import(sharedUrl);
+const {
+  hasPlaybackRestarted,
+  isExtensionContextInvalidatedError,
+  isMusicSource,
+} = await import(sharedUrl);
 const originalFetch = globalThis.fetch;
 const originalWarn = console.warn;
 
 try {
   assert.equal(isMusicSource('title-pattern'), true);
   assert.equal(isMusicSource('not-a-source'), false);
+  assert.equal(
+    isExtensionContextInvalidatedError(
+      new Error('Extension context invalidated.'),
+    ),
+    true,
+  );
+  assert.equal(
+    isExtensionContextInvalidatedError(
+      new Error('Could not establish connection. Receiving end does not exist.'),
+    ),
+    false,
+  );
   assert.equal(hasPlaybackRestarted(false, 179, 0.5, 180, true), true);
   assert.equal(hasPlaybackRestarted(false, 72, 4, 180, false), true);
   assert.equal(hasPlaybackRestarted(false, 72, 0.5, 180, true), false);

@@ -3,13 +3,26 @@ import type {
   PlayerSnapshot,
   YouTubeMetadata,
 } from './shared';
-import { isMusicSource } from './shared';
+import {
+  isExtensionContextInvalidatedError,
+  isMusicSource,
+} from './shared';
 
 const PAGE_SOURCE = 'trackmark-youtube-page';
 const youtubeMetadata = new Map<string, YouTubeMetadata>();
 const metadataRequests = new Set<string>();
 const lastMetadataRequestAt = new Map<string, number>();
 let latestSnapshot: PlayerSnapshot | undefined;
+
+async function sendRuntimeMessage(message: object): Promise<unknown> {
+  try {
+    if (!chrome.runtime?.id) return undefined;
+    return await chrome.runtime.sendMessage(message);
+  } catch (error) {
+    if (isExtensionContextInvalidatedError(error)) return undefined;
+    throw error;
+  }
+}
 
 function readYouTubeMetadata(value: unknown): YouTubeMetadata {
   if (!value || typeof value !== 'object') {
@@ -184,14 +197,13 @@ function handleYouTubeLikeClick(event: MouseEvent): void {
       return;
     }
 
-    void chrome.runtime
-      .sendMessage({
-        type: 'SET_TRACK_LOVED',
-        videoId,
-        loved: currentButton.getAttribute('aria-pressed') === 'true',
-        artist: snapshot.artist,
-        title: snapshot.title,
-      })
+    void sendRuntimeMessage({
+      type: 'SET_TRACK_LOVED',
+      videoId,
+      loved: currentButton.getAttribute('aria-pressed') === 'true',
+      artist: snapshot.artist,
+      title: snapshot.title,
+    })
       .then((response: unknown) => {
         if (response && typeof response === 'object' && 'error' in response) {
           console.warn(
@@ -241,8 +253,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     const videoId = message.videoId;
     metadataRequests.add(videoId);
     lastMetadataRequestAt.set(videoId, Date.now());
-    void chrome.runtime
-      .sendMessage({ type: 'FETCH_YOUTUBE_METADATA', videoId })
+    void sendRuntimeMessage({ type: 'FETCH_YOUTUBE_METADATA', videoId })
       .then((response: unknown) => {
         publishMetadata(videoId, readYouTubeMetadata(response));
       })
@@ -294,11 +305,10 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   };
   latestSnapshot = enrichedSnapshot;
 
-  void chrome.runtime
-    .sendMessage({
-      type: 'PLAYER_UPDATE',
-      payload: enrichedSnapshot,
-    })
+  void sendRuntimeMessage({
+    type: 'PLAYER_UPDATE',
+    payload: enrichedSnapshot,
+  })
     .then((response: unknown) => {
       if (
         response &&

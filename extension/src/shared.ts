@@ -13,6 +13,16 @@ export function isMusicSource(value: unknown): value is MusicSource {
   );
 }
 
+export function isExtensionContextInvalidatedError(error: unknown): boolean {
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof error === 'string'
+        ? error
+        : '';
+  return message.includes('Extension context invalidated');
+}
+
 export function hasPlaybackRestarted(
   ended: boolean,
   previousTimeSeconds: number,
