@@ -4,8 +4,9 @@ import type {
   YouTubeMetadata,
 } from './shared';
 import {
-  isExtensionContextInvalidatedError,
+  getErrorMessage,
   isMusicSource,
+  sendExtensionRuntimeMessage,
 } from './shared';
 
 const PAGE_SOURCE = 'trackmark-youtube-page';
@@ -15,13 +16,7 @@ const lastMetadataRequestAt = new Map<string, number>();
 let latestSnapshot: PlayerSnapshot | undefined;
 
 async function sendRuntimeMessage(message: object): Promise<unknown> {
-  try {
-    if (!chrome.runtime?.id) return undefined;
-    return await chrome.runtime.sendMessage(message);
-  } catch (error) {
-    if (isExtensionContextInvalidatedError(error)) return undefined;
-    throw error;
-  }
+  return sendExtensionRuntimeMessage(() => chrome.runtime, message);
 }
 
 function readYouTubeMetadata(value: unknown): YouTubeMetadata {
@@ -52,6 +47,7 @@ let statusHost: HTMLElement | null = null;
 let statusLabel: HTMLSpanElement | null = null;
 let statusSource: HTMLSpanElement | null = null;
 let lastStatusText = '';
+let lastPlayerUpdateError = '';
 
 function renderYouTubeStatus(status: ExtensionStatus): void {
   if (
@@ -310,6 +306,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
     payload: enrichedSnapshot,
   })
     .then((response: unknown) => {
+      lastPlayerUpdateError = '';
       if (
         response &&
         typeof response === 'object' &&
@@ -318,7 +315,11 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
         renderYouTubeStatus(response as ExtensionStatus);
       }
     })
-    .catch(() => {
-      // The service worker may be starting after the page message.
+    .catch((error: unknown) => {
+      const message = getErrorMessage(error);
+      if (message !== lastPlayerUpdateError) {
+        console.warn('Trackmark could not report YouTube playback state.', error);
+        lastPlayerUpdateError = message;
+      }
     });
 });

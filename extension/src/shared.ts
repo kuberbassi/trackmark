@@ -4,6 +4,24 @@ export type MusicSource =
   | 'topic-description'
   | 'title-pattern';
 
+function readErrorMessage(error: unknown): string {
+  if (typeof error === 'string') return error;
+  if (!error || typeof error !== 'object') return '';
+  try {
+    const message = (error as { message?: unknown }).message;
+    return typeof message === 'string' ? message : '';
+  } catch {
+    return '';
+  }
+}
+
+export function getErrorMessage(
+  error: unknown,
+  fallback = 'Unexpected extension error.',
+): string {
+  return readErrorMessage(error).trim() || fallback;
+}
+
 export function isMusicSource(value: unknown): value is MusicSource {
   return (
     value === 'youtube-category' ||
@@ -14,13 +32,26 @@ export function isMusicSource(value: unknown): value is MusicSource {
 }
 
 export function isExtensionContextInvalidatedError(error: unknown): boolean {
-  const message =
-    error instanceof Error
-      ? error.message
-      : typeof error === 'string'
-        ? error
-        : '';
-  return message.includes('Extension context invalidated');
+  return readErrorMessage(error).includes('Extension context invalidated');
+}
+
+export interface ExtensionRuntimeMessenger {
+  id?: string;
+  sendMessage(message: object): Promise<unknown>;
+}
+
+export async function sendExtensionRuntimeMessage(
+  getRuntime: () => ExtensionRuntimeMessenger | undefined,
+  message: object,
+): Promise<unknown> {
+  try {
+    const runtime = getRuntime();
+    if (!runtime?.id) return undefined;
+    return await runtime.sendMessage(message);
+  } catch (error) {
+    if (isExtensionContextInvalidatedError(error)) return undefined;
+    throw error;
+  }
 }
 
 export function hasPlaybackRestarted(

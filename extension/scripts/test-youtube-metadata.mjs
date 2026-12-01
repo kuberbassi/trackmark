@@ -30,8 +30,10 @@ const sharedUrl = `data:text/javascript;base64,${Buffer.from(
 ).toString('base64')}`;
 const {
   hasPlaybackRestarted,
+  getErrorMessage,
   isExtensionContextInvalidatedError,
   isMusicSource,
+  sendExtensionRuntimeMessage,
 } = await import(sharedUrl);
 const originalFetch = globalThis.fetch;
 const originalWarn = console.warn;
@@ -46,10 +48,62 @@ try {
     true,
   );
   assert.equal(
+    isExtensionContextInvalidatedError({
+      message: 'Extension context invalidated.',
+    }),
+    true,
+  );
+  assert.equal(
+    getErrorMessage({ message: 'Cross-realm failure.' }),
+    'Cross-realm failure.',
+  );
+  assert.equal(
     isExtensionContextInvalidatedError(
       new Error('Could not establish connection. Receiving end does not exist.'),
     ),
     false,
+  );
+  assert.equal(
+    await sendExtensionRuntimeMessage(
+      () => ({
+        sendMessage: () => {
+          throw { message: 'Extension context invalidated.' };
+        },
+      }),
+      {},
+    ),
+    undefined,
+  );
+  assert.equal(
+    await sendExtensionRuntimeMessage(
+      () => ({ sendMessage: async () => 'must not run' }),
+      {},
+    ),
+    undefined,
+  );
+  assert.equal(
+    await sendExtensionRuntimeMessage(
+      () => ({
+        id: 'trackmark',
+        sendMessage: async () => {
+          throw { message: 'Extension context invalidated.' };
+        },
+      }),
+      {},
+    ),
+    undefined,
+  );
+  await assert.rejects(
+    sendExtensionRuntimeMessage(
+      () => ({
+        id: 'trackmark',
+        sendMessage: async () => {
+          throw new Error('Unexpected messaging failure.');
+        },
+      }),
+      {},
+    ),
+    /Unexpected messaging failure/,
   );
   assert.equal(hasPlaybackRestarted(false, 179, 0.5, 180, true), true);
   assert.equal(hasPlaybackRestarted(false, 72, 4, 180, false), true);

@@ -13,7 +13,7 @@ import type {
   QueueSnapshot,
   ScrobbleState,
 } from './shared';
-import { isMusicSource } from './shared';
+import { getErrorMessage, isMusicSource } from './shared';
 
 const API_URL = 'https://ws.audioscrobbler.com/2.0/';
 const SETTINGS_KEY = 'settings';
@@ -46,13 +46,64 @@ interface LastFmError extends Error {
   code?: number;
 }
 
+function getLastFmErrorCode(error: unknown): number | undefined {
+  if (!isRecord(error)) return undefined;
+  const code = error.code;
+  return typeof code === 'number' && Number.isFinite(code) ? code : undefined;
+}
+
 const coreReady = initWasm(
   chrome.runtime.getURL('wasm/scrobble_core_bg.wasm'),
 );
+void coreReady.catch((error: unknown) => {
+  console.error('Trackmark could not initialize its playback engine.', error);
+});
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isStoredSettings(value: unknown): value is Settings {
+  if (!isRecord(value)) return false;
+  return (
+    (value.sessionKey === undefined || typeof value.sessionKey === 'string') &&
+    (value.username === undefined || typeof value.username === 'string') &&
+    (value.pendingToken === undefined || typeof value.pendingToken === 'string') &&
+    (value.enabled === undefined || typeof value.enabled === 'boolean') &&
+    (value.scrobblePercent === undefined ||
+      (typeof value.scrobblePercent === 'number' &&
+        Number.isFinite(value.scrobblePercent)))
+  );
+}
+
+function isQueuedScrobble(value: unknown): value is QueuedScrobble {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.id === 'string' &&
+    value.id.length > 0 &&
+    value.id.length <= 500 &&
+    typeof value.artist === 'string' &&
+    value.artist.trim().length > 0 &&
+    value.artist.length <= 500 &&
+    typeof value.title === 'string' &&
+    value.title.trim().length > 0 &&
+    value.title.length <= 500 &&
+    (value.album === undefined ||
+      (typeof value.album === 'string' && value.album.length <= 500)) &&
+    typeof value.timestamp === 'number' &&
+    Number.isFinite(value.timestamp) &&
+    value.timestamp >= 0
+  );
+}
 
 async function getSettings(): Promise<Settings> {
   const stored = await chrome.storage.local.get(SETTINGS_KEY);
-  return (stored[SETTINGS_KEY] as Settings | undefined) ?? {};
+  const settings = stored[SETTINGS_KEY];
+  if (settings === undefined) return {};
+  if (!isStoredSettings(settings)) {
+    throw new Error('Stored Trackmark settings are invalid. Review or reset them in extension storage.');
+  }
+  return settings;
 }
 
 async function setSettings(settings: Settings): Promise<void> {
@@ -69,7 +120,12 @@ function getScrobblePercent(settings: Settings): number {
 
 async function getQueue(): Promise<QueuedScrobble[]> {
   const stored = await chrome.storage.local.get(QUEUE_KEY);
-  return (stored[QUEUE_KEY] as QueuedScrobble[] | undefined) ?? [];
+  const queue = stored[QUEUE_KEY];
+  if (queue === undefined) return [];
+  if (!Array.isArray(queue) || !queue.every(isQueuedScrobble)) {
+    throw new Error('Stored scrobble queue is invalid. Trackmark kept the saved data unchanged.');
+  }
+  return queue;
 }
 
 async function setLastMessage(message: string): Promise<void> {
@@ -141,12 +197,16 @@ async function lastFmRequest(
     body: new URLSearchParams(signedParams),
   });
 
-  let data: Record<string, unknown>;
+  let responseData: unknown;
   try {
-    data = (await response.json()) as Record<string, unknown>;
+    responseData = await response.json();
   } catch {
     throw new Error(`Last.fm returned an unreadable response (${response.status}).`);
   }
+  if (!isRecord(responseData)) {
+    throw new Error(`Last.fm returned an invalid response (${response.status}).`);
+  }
+  const data = responseData;
 
   if (!response.ok || data.error) {
     const error = new Error(
@@ -242,12 +302,12 @@ async function submitNowPlaying(track: PlayerSnapshot): Promise<boolean> {
     await setLastMessage('Now Playing updated on Last.fm.');
     return true;
   } catch (error) {
-    if ((error as LastFmError).code === 9) {
+    if (getLastFmErrorCode(error) === 9) {
       const settings = await getSettings();
       await setSettings({ ...settings, sessionKey: undefined, username: undefined });
     }
     await setLastMessage(
-      `Now Playing was not sent: ${error instanceof Error ? error.message : 'unknown error'}`,
+      `Now Playing was not sent: ${getErrorMessage(error, 'unknown error')}`,
     );
     return false;
   }
@@ -306,21 +366,19 @@ async function flushQueueImpl(): Promise<void> {
         });
       } catch (error) {
         feedbackError =
-          error instanceof Error
-            ? error.message
-            : 'Could not update the playback status.';
+          getErrorMessage(error, 'Could not update the playback status.');
       }
       submitted += accepted;
       ignored += ignoredCount;
     } catch (error) {
-      const code = (error as LastFmError).code;
+      const code = getLastFmErrorCode(error);
       if (code === 9) {
         const current = await getSettings();
         await setSettings({ ...current, sessionKey: undefined, username: undefined });
         await setLastMessage('Last.fm authorization expired. Reconnect to submit queued tracks.');
       } else if (code === 11 || code === 16 || code === undefined) {
         await setLastMessage(
-          `Scrobble queue retained for retry: ${error instanceof Error ? error.message : 'network error'}`,
+          `Scrobble queue retained for retry: ${getErrorMessage(error, 'network error')}`,
         );
       } else {
         const currentQueue = await getQueue();
@@ -369,35 +427,41 @@ async function enqueueScrobble(track: PlaybackState): Promise<boolean> {
   return true;
 }
 
-function validSnapshot(snapshot: PlayerSnapshot): boolean {
+function validSnapshot(value: unknown): value is PlayerSnapshot {
+  if (!isRecord(value)) return false;
+  const snapshot = value;
   return (
-    typeof snapshot?.videoId === 'string' &&
+    typeof snapshot.videoId === 'string' &&
     snapshot.videoId.length <= 100 &&
-    typeof snapshot?.trackId === 'string' &&
+    typeof snapshot.trackId === 'string' &&
     snapshot.trackId.length <= 2000 &&
-    typeof snapshot?.instanceId === 'string' &&
+    typeof snapshot.instanceId === 'string' &&
     snapshot.instanceId.length <= 500 &&
-    typeof snapshot?.observedAtMilliseconds === 'number' &&
+    typeof snapshot.observedAtMilliseconds === 'number' &&
     Number.isFinite(snapshot.observedAtMilliseconds) &&
-    typeof snapshot?.title === 'string' &&
-    typeof snapshot?.artist === 'string' &&
-    typeof snapshot?.album === 'string' &&
-    (snapshot?.musicSource === null || isMusicSource(snapshot?.musicSource)) &&
-    typeof snapshot?.durationSeconds === 'number' &&
+    typeof snapshot.title === 'string' &&
+    typeof snapshot.artist === 'string' &&
+    typeof snapshot.album === 'string' &&
+    (snapshot.musicSource === null || isMusicSource(snapshot.musicSource)) &&
+    typeof snapshot.durationSeconds === 'number' &&
     Number.isFinite(snapshot.durationSeconds) &&
-    typeof snapshot?.currentTimeSeconds === 'number' &&
+    snapshot.durationSeconds >= 0 &&
+    typeof snapshot.currentTimeSeconds === 'number' &&
     Number.isFinite(snapshot.currentTimeSeconds) &&
-    typeof snapshot?.playbackRate === 'number' &&
+    snapshot.currentTimeSeconds >= 0 &&
+    typeof snapshot.playbackRate === 'number' &&
     Number.isFinite(snapshot.playbackRate) &&
     snapshot.playbackRate > 0 &&
     snapshot.playbackRate <= 4 &&
-    typeof snapshot?.seeking === 'boolean' &&
-    typeof snapshot?.startedAtSeconds === 'number' &&
+    typeof snapshot.seeking === 'boolean' &&
+    typeof snapshot.startedAtSeconds === 'number' &&
     Number.isFinite(snapshot.startedAtSeconds) &&
-    typeof snapshot?.playing === 'boolean' &&
-    typeof snapshot?.isAd === 'boolean' &&
+    snapshot.startedAtSeconds >= 0 &&
+    typeof snapshot.playing === 'boolean' &&
+    typeof snapshot.isAd === 'boolean' &&
+    typeof snapshot.musicEligibility === 'string' &&
     ['pending', 'allowed', 'blocked', 'unknown'].includes(
-      snapshot?.musicEligibility,
+      snapshot.musicEligibility,
     ) &&
     snapshot.title.trim().length > 0 &&
     snapshot.artist.trim().length > 0 &&
@@ -405,6 +469,56 @@ function validSnapshot(snapshot: PlayerSnapshot): boolean {
     snapshot.artist.length <= 500 &&
     snapshot.album.length <= 500
   );
+}
+
+function isExtensionMessage(value: unknown): value is ExtensionMessage {
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
+  switch (value.type) {
+    case 'PLAYER_UPDATE':
+      return validSnapshot(value.payload);
+    case 'FETCH_YOUTUBE_METADATA':
+      return (
+        typeof value.videoId === 'string' &&
+        /^[\w-]{11}$/.test(value.videoId)
+      );
+    case 'SET_TRACK_LOVED':
+      return (
+        typeof value.videoId === 'string' &&
+        /^[\w-]{11}$/.test(value.videoId) &&
+        typeof value.loved === 'boolean' &&
+        typeof value.artist === 'string' &&
+        typeof value.title === 'string' &&
+        value.artist.trim().length > 0 &&
+        value.artist.length <= 500 &&
+        value.title.trim().length > 0 &&
+        value.title.length <= 500
+      );
+    case 'GET_STATUS':
+    case 'AUTH_BEGIN':
+    case 'AUTH_FINISH':
+    case 'SIGN_OUT':
+    case 'GET_QUEUE':
+    case 'RETRY_QUEUE':
+      return true;
+    case 'SET_ENABLED':
+      return typeof value.enabled === 'boolean';
+    case 'SET_SCROBBLE_PERCENT':
+      return (
+        typeof value.percent === 'number' &&
+        Number.isInteger(value.percent) &&
+        value.percent >= 10 &&
+        value.percent <= 90 &&
+        value.percent % 5 === 0
+      );
+    case 'REMOVE_QUEUE_ITEM':
+      return (
+        typeof value.id === 'string' &&
+        value.id.length > 0 &&
+        value.id.length <= 500
+      );
+    default:
+      return false;
+  }
 }
 
 async function handlePlayerUpdate(
@@ -416,7 +530,7 @@ async function handlePlayerUpdate(
   const task = (pending
     ? pending.catch(async (error: unknown) => {
         await setLastMessage(
-          `Previous playback update failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+          `Previous playback update failed: ${getErrorMessage(error, 'unknown error')}`,
         );
       })
     : Promise.resolve()
@@ -528,7 +642,7 @@ async function processPlayerUpdate(
         await updatePlaybackFeedback(state.instanceId, { nowPlayingSent: true });
       } catch (error) {
         await setLastMessage(
-          `Now Playing was sent, but Trackmark could not refresh playback status: ${error instanceof Error ? error.message : 'unknown error'}`,
+          `Now Playing was sent, but Trackmark could not refresh playback status: ${getErrorMessage(error, 'unknown error')}`,
         );
       }
     }
@@ -728,36 +842,86 @@ async function handleMessage(
     case 'RETRY_QUEUE':
       await flushQueue();
       return getStatus();
+    default:
+      throw new Error('Unsupported Trackmark message.');
+  }
+}
+
+function respondSafely(
+  sendResponse: (response: unknown) => void,
+  response: unknown,
+): void {
+  try {
+    sendResponse(response);
+  } catch (error) {
+    console.warn('Trackmark could not respond to an extension message.', error);
+  }
+}
+
+function reportBackgroundFailure(operation: string, error: unknown): void {
+  const message = `${operation}: ${getErrorMessage(error)}`;
+  console.error(message, error);
+  void setLastMessage(message).catch((storageError: unknown) => {
+    console.error('Trackmark could not save the background error message.', storageError);
+  });
+}
+
+function monitorBackgroundTask(
+  operation: string,
+  start: () => Promise<unknown>,
+): void {
+  try {
+    void start().catch((error: unknown) => {
+      reportBackgroundFailure(operation, error);
+    });
+  } catch (error) {
+    reportBackgroundFailure(operation, error);
   }
 }
 
 chrome.runtime.onMessage.addListener(
   (
-    message: ExtensionMessage,
+    message: unknown,
     sender: chrome.runtime.MessageSender,
     sendResponse: (response: unknown) => void,
   ) => {
-    void handleMessage(message, sender)
-      .then(sendResponse)
-      .catch(async (error: unknown) => {
-        const messageText =
-          error instanceof Error ? error.message : 'Unexpected extension error.';
-        await setLastMessage(messageText);
-        sendResponse({ error: messageText });
-      });
+    void (async () => {
+      try {
+        if (!isExtensionMessage(message)) {
+          throw new Error('Invalid Trackmark extension message.');
+        }
+        respondSafely(sendResponse, await handleMessage(message, sender));
+      } catch (error) {
+        const messageText = getErrorMessage(error);
+        try {
+          await setLastMessage(messageText);
+        } catch (storageError) {
+          console.error('Trackmark could not save an extension error.', storageError);
+        }
+        respondSafely(sendResponse, { error: messageText });
+      }
+    })();
     return true;
   },
 );
 
 chrome.runtime.onInstalled.addListener(() => {
-  void chrome.alarms.create('queue-retry', { periodInMinutes: 5 });
+  monitorBackgroundTask(
+    'Could not schedule scrobble queue retries',
+    () => chrome.alarms.create('queue-retry', { periodInMinutes: 5 }),
+  );
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  void chrome.alarms.create('queue-retry', { periodInMinutes: 5 });
-  void flushQueue();
+  monitorBackgroundTask(
+    'Could not schedule scrobble queue retries',
+    () => chrome.alarms.create('queue-retry', { periodInMinutes: 5 }),
+  );
+  monitorBackgroundTask('Could not retry the scrobble queue', flushQueue);
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === 'queue-retry') void flushQueue();
+  if (alarm.name === 'queue-retry') {
+    monitorBackgroundTask('Could not retry the scrobble queue', flushQueue);
+  }
 });

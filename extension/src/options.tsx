@@ -11,6 +11,7 @@ import type {
   ExtensionStatus,
   QueueSnapshot,
 } from './shared';
+import { getErrorMessage } from './shared';
 
 type SettingsTab = 'scrobbling' | 'queue' | 'account' | 'privacy';
 
@@ -22,17 +23,14 @@ const tabs: { id: SettingsTab; label: string }[] = [
 ];
 
 async function send<T>(message: ExtensionMessage): Promise<T> {
-  const response = (await chrome.runtime.sendMessage(message)) as
-    | T
-    | { error: string };
-  if (response && typeof response === 'object' && 'error' in response) {
-    throw new Error(response.error);
+  const response: unknown = await chrome.runtime.sendMessage(message);
+  if (!response || typeof response !== 'object') {
+    throw new Error('Trackmark did not return a response. Reload the extension and try again.');
+  }
+  if ('error' in response) {
+    throw new Error(getErrorMessage(response.error, 'Trackmark request failed.'));
   }
   return response as T;
-}
-
-function messageFromError(error: unknown): string {
-  return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
 function OptionsApp() {
@@ -60,7 +58,7 @@ function OptionsApp() {
       setSavedThresholdPercent(nextStatus.scrobblePercent);
       setError(null);
     } catch (requestError) {
-      setError(messageFromError(requestError));
+      setError(getErrorMessage(requestError));
     }
   }, []);
 
@@ -78,7 +76,7 @@ function OptionsApp() {
       await operation();
       await refresh();
     } catch (actionError) {
-      setError(messageFromError(actionError));
+      setError(getErrorMessage(actionError));
     } finally {
       setBusyAction(null);
     }

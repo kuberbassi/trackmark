@@ -2,19 +2,17 @@ import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-
 import { useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { ExtensionMessage, ExtensionStatus } from './shared';
+import { getErrorMessage } from './shared';
 
 async function send<T>(message: ExtensionMessage): Promise<T> {
-  const response = (await chrome.runtime.sendMessage(message)) as
-    | T
-    | { error: string };
-  if (response && typeof response === 'object' && 'error' in response) {
-    throw new Error(response.error);
+  const response: unknown = await chrome.runtime.sendMessage(message);
+  if (!response || typeof response !== 'object') {
+    throw new Error('Trackmark did not return a response. Reload the extension and try again.');
+  }
+  if ('error' in response) {
+    throw new Error(getErrorMessage(response.error, 'Trackmark request failed.'));
   }
   return response as T;
-}
-
-function messageFromError(error: unknown): string {
-  return error instanceof Error ? error.message : 'Something went wrong.';
 }
 
 function formatSeconds(seconds: number): string {
@@ -45,7 +43,7 @@ function TrackmarkPopup() {
       );
       setError(null);
     } catch (requestError) {
-      setError(messageFromError(requestError));
+      setError(getErrorMessage(requestError));
     }
   }, []);
 
@@ -64,7 +62,7 @@ function TrackmarkPopup() {
     try {
       await operation();
     } catch (actionError) {
-      setError(messageFromError(actionError));
+      setError(getErrorMessage(actionError));
     } finally {
       setBusyAction(null);
     }
@@ -83,7 +81,7 @@ function TrackmarkPopup() {
       setEnabledOverride(null);
     } catch (actionError) {
       setEnabledOverride(null);
-      setError(messageFromError(actionError));
+      setError(getErrorMessage(actionError));
     } finally {
       setBusyAction(null);
     }
@@ -164,10 +162,15 @@ function TrackmarkPopup() {
             className="icon-button"
             aria-label="Open settings"
             title="Open settings"
+            disabled={busyAction === 'settings'}
             whileHover={prefersReducedMotion ? undefined : { rotate: 8, scale: 1.06 }}
             whileTap={prefersReducedMotion ? undefined : { scale: 0.92 }}
             transition={springTransition}
-            onClick={() => void chrome.runtime.openOptionsPage()}
+            onClick={() =>
+              void performAction('settings', async () => {
+                await chrome.runtime.openOptionsPage();
+              })
+            }
           >
             ···
           </motion.button>
