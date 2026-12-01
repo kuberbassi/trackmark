@@ -4,13 +4,10 @@ use wasm_bindgen::prelude::*;
 
 const MIN_TRACK_LENGTH_SECONDS: f64 = 30.0;
 const MAX_PLAYED_SECONDS: f64 = 240.0;
-const MAX_SAMPLE_INTERVAL_MILLISECONDS: f64 = 8_000.0;
+const MAX_SAMPLE_INTERVAL_MILLISECONDS: f64 = 90_000.0;
 
 #[wasm_bindgen]
-pub fn scrobble_threshold_seconds(
-    duration_seconds: f64,
-    threshold_percent: f64,
-) -> f64 {
+pub fn scrobble_threshold_seconds(duration_seconds: f64, threshold_percent: f64) -> f64 {
     if !duration_seconds.is_finite()
         || duration_seconds <= MIN_TRACK_LENGTH_SECONDS
         || !threshold_percent.is_finite()
@@ -163,6 +160,22 @@ mod tests {
                 20.0, 10.0, 1_000.0, true, false, 1.0, true, 14.0, 5_000.0, false, 1.0, false
             ),
             20.0
+        );
+    }
+
+    #[test]
+    fn counts_continuous_playback_across_background_timer_throttling() {
+        assert_eq!(
+            accumulate_played_seconds(
+                20.0, 10.0, 1_000.0, true, false, 1.0, false, 70.0, 61_000.0, false, 1.0, false
+            ),
+            80.0
+        );
+        assert_eq!(
+            accumulate_played_seconds(
+                80.0, 70.0, 61_000.0, true, false, 1.0, false, 160.0, 151_001.0, false, 1.0, false
+            ),
+            80.0
         );
     }
 

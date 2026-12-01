@@ -18,6 +18,17 @@ const moduleUrl = `data:text/javascript;base64,${Buffer.from(
   outputFiles[0].text,
 ).toString('base64')}`;
 const { getYouTubeMetadata } = await import(moduleUrl);
+const titleBundle = await build({
+  entryPoints: [path.join(extensionDir, 'src', 'youtube-title.ts')],
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  write: false,
+});
+const titleUrl = `data:text/javascript;base64,${Buffer.from(
+  titleBundle.outputFiles[0].text,
+).toString('base64')}`;
+const { getYouTubeVideoTrackMetadata } = await import(titleUrl);
 const sharedBundle = await build({
   entryPoints: [path.join(extensionDir, 'src', 'shared.ts')],
   bundle: true,
@@ -41,6 +52,17 @@ const originalWarn = console.warn;
 try {
   assert.equal(isMusicSource('title-pattern'), true);
   assert.equal(isMusicSource('not-a-source'), false);
+  assert.deepEqual(
+    getYouTubeVideoTrackMetadata(
+      'FNF Entity Demo Nikusa - Promenade (FC) (4k)',
+      'RainyCobra',
+    ),
+    {
+      artist: 'RainyCobra',
+      title: 'FNF Entity Demo Nikusa - Promenade (FC) (4k)',
+    },
+  );
+  assert.equal(getYouTubeVideoTrackMetadata('A song title', ''), null);
   assert.equal(
     isExtensionContextInvalidatedError(
       new Error('Extension context invalidated.'),

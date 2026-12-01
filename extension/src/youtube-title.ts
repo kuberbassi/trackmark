@@ -17,6 +17,15 @@ function trailingArtist(value: string): string | null {
     : null;
 }
 
+export function getYouTubeVideoTrackMetadata(
+  videoTitle: string,
+  channelName: string,
+): { artist: string; title: string } | null {
+  const title = videoTitle.trim();
+  const artist = channelName.trim();
+  return title && artist ? { artist, title } : null;
+}
+
 export function parseYouTubeTitle(value: string): {
   artist: string | null;
   title: string | null;

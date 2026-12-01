@@ -287,14 +287,8 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   const enrichedSnapshot: PlayerSnapshot = {
     ...snapshot,
     musicEligibility,
-    title:
-      snapshot.trackId === snapshot.videoId
-        ? trustedMetadata?.title || snapshot.title
-        : snapshot.title,
-    artist:
-      snapshot.trackId === snapshot.videoId
-        ? trustedMetadata?.artist || snapshot.artist
-        : snapshot.artist,
+    title: snapshot.title,
+    artist: snapshot.artist,
     musicSource: isYouTube
       ? trustedMetadata?.musicSource ?? null
       : snapshot.musicSource,

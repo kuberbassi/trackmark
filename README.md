@@ -29,6 +29,8 @@ on YouTube. Qualifying plays go straight from the browser to Last.fm.
 - Counts real listening time; pauses, ads, and large seeks do not count. A
   completed repeat is counted once.
 - Checks music metadata before scrobbling a YouTube video.
+- Uses the YouTube video title and channel name instead of guessing an artist
+  from the title.
 - Shows playback and Last.fm status in the popup and on YouTube.
 - Keeps failed scrobbles in a local retry queue.
 - Can sync YouTube likes for verified music videos to Last.fm.

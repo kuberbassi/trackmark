@@ -24,6 +24,10 @@ Topic descriptions, chapters, and carefully filtered title patterns. Unknown
 videos are skipped. Recognition is best-effort; no title heuristic can
 guarantee every upload is music.
 
+For regular YouTube videos, Trackmark uses the visible video title and channel
+name as the track and artist. It does not guess an artist by splitting the
+video title. When a clear chapter is playing, its chapter title is used.
+
 Trackmark sends artist, track, album, and duration where available. Last.fm
 chooses artwork from its own catalog; its scrobble API does not accept a cover
 image from the extension.
