@@ -13,6 +13,8 @@ import 'lenis/dist/lenis.css';
 
 const githubUrl = 'https://github.com/kuberbassi/trackmark';
 const releaseUrl = 'https://github.com/kuberbassi/trackmark/releases';
+const downloadUrl =
+  'https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip';
 const chromeStoreUrl: string | null = null;
 const copyrightYear = new Date().getFullYear();
 const copyrightYears =
@@ -378,8 +380,11 @@ function LandingPage() {
                   Download the ZIP from a release, extract it, then load the
                   folder in Chrome. GitHub installs need manual updates.
                 </p>
+                <a href={downloadUrl} target="_blank" rel="noreferrer">
+                  Download latest ZIP <span aria-hidden="true">↓</span>
+                </a>
                 <a href={releaseUrl} target="_blank" rel="noreferrer">
-                  Open GitHub releases <span aria-hidden="true">↗</span>
+                  Release details <span aria-hidden="true">↗</span>
                 </a>
               </Reveal>
             </div>
