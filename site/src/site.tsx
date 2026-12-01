@@ -1,21 +1,19 @@
-import Lenis from 'lenis';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import {
+  AnimatePresence,
   MotionConfig,
   motion,
   useReducedMotion,
 } from 'framer-motion';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './site.css';
-import 'lenis/dist/lenis.css';
 
 const githubUrl = 'https://github.com/kuberbassi/trackmark';
 const releaseUrl = 'https://github.com/kuberbassi/trackmark/releases';
 const downloadUrl =
   'https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip';
-const chromeStoreUrl: string | null = null;
 const copyrightYear = new Date().getFullYear();
 const copyrightYears =
   copyrightYear <= 2026 ? '2026' : `2026-${String(copyrightYear).slice(-2)}`;
@@ -50,17 +48,28 @@ function Reveal({
 
 function LandingPage() {
   const reduceMotion = useReducedMotion();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimer = useRef<number | null>(null);
 
-  useEffect(() => {
-    if (reduceMotion) return;
-    const lenis = new Lenis({
-      autoRaf: true,
-      anchors: true,
-      smoothWheel: true,
-      lerp: 0.09,
-    });
-    return () => lenis.destroy();
-  }, [reduceMotion]);
+  useEffect(
+    () => () => {
+      if (toastTimer.current !== null) {
+        window.clearTimeout(toastTimer.current);
+      }
+    },
+    [],
+  );
+
+  function showStoreComingSoon() {
+    setToastMessage('Chrome Web Store listing coming soon. GitHub ZIP is available now.');
+    if (toastTimer.current !== null) {
+      window.clearTimeout(toastTimer.current);
+    }
+    toastTimer.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimer.current = null;
+    }, 3600);
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -71,43 +80,25 @@ function LandingPage() {
             <span>TRACKMARK</span>
           </a>
           <div className="site-nav-links">
-            <a href="#how-it-works">How it works</a>
             <a href="#why-trackmark">Why Trackmark</a>
+            <a href="#how-it-works">How it works</a>
             <a href="#install">Install</a>
           </div>
-          <a className="nav-cta" href={githubUrl} target="_blank" rel="noreferrer">
-            GitHub <span aria-hidden="true">↗</span>
+          <a
+            className="nav-cta"
+            href={githubUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub <span className="arrow-icon" aria-hidden="true">↗</span>
           </a>
         </nav>
 
         <main id="top">
           <section className="hero-section">
             <div className="hero-glow" aria-hidden="true" />
-            <motion.div
-              className="orbit orbit-one"
-              aria-hidden="true"
-              animate={
-                reduceMotion
-                  ? undefined
-                  : { y: [0, -16, 0], rotate: [0, 5, 0] }
-              }
-              transition={{
-                duration: 8,
-                repeat: Infinity,
-                ease: 'easeInOut',
-              }}
-            />
-            <motion.div
-              className="orbit orbit-two"
-              aria-hidden="true"
-              animate={reduceMotion ? undefined : { y: [0, 14, 0] }}
-              transition={{
-                duration: 6,
-                repeat: Infinity,
-                ease: 'easeInOut',
-                delay: 0.5,
-              }}
-            />
+            <div className="orbit orbit-one" aria-hidden="true" />
+            <div className="orbit orbit-two" aria-hidden="true" />
 
             <div className="hero-copy">
               <motion.p
@@ -153,7 +144,10 @@ function LandingPage() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  GitHub releases <span aria-hidden="true">↗</span>
+                  GitHub releases{' '}
+                  <span className="arrow-icon" aria-hidden="true">
+                    ↗
+                  </span>
                 </a>
                 <a
                   className="button button-outline hero-button"
@@ -161,7 +155,10 @@ function LandingPage() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  View source <span aria-hidden="true">↗</span>
+                  View source{' '}
+                  <span className="arrow-icon" aria-hidden="true">
+                    ↗
+                  </span>
                 </a>
               </motion.div>
               <motion.p
@@ -231,12 +228,17 @@ function LandingPage() {
               </div>
               <motion.div
                 className="scrobble-stamp"
-                animate={
+                initial={
                   reduceMotion
-                    ? undefined
-                    : { rotate: [-5, -2, -5], y: [0, -4, 0] }
+                    ? false
+                    : { opacity: 0, scale: 0.9, rotate: -9 }
                 }
-                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+                animate={{ opacity: 1, scale: 1, rotate: -5 }}
+                transition={{
+                  duration: reduceMotion ? 0 : 0.5,
+                  delay: 0.45,
+                  ease: 'easeOut',
+                }}
               >
                 <span>LOCAL</span>
                 <strong>SCROBBLE</strong>
@@ -245,13 +247,20 @@ function LandingPage() {
             </motion.div>
           </section>
 
-          <section className="ticker" aria-label="Trackmark features">
-            <div className="ticker-track">
+          <section className="ticker" aria-label="Trackmark highlights">
+            <span className="sr-only">
+              Local by design. Playback-aware. Rust and WebAssembly. Last.fm only.
+            </span>
+            <div className="ticker-track" aria-hidden="true">
               {[0, 1].map((copy) => (
-                <span key={copy} aria-hidden={copy === 1}>
-                  LOCAL BY DESIGN <i>✳</i> PLAYBACK-AWARE <i>✳</i> RUST + WEBASSEMBLY{' '}
-                  <i>✳</i> LAST.FM ONLY <i>✳</i>
-                </span>
+                <div className="ticker-group" key={copy}>
+                  {[0, 1].map((repeat) => (
+                    <span className="ticker-set" key={repeat}>
+                      LOCAL BY DESIGN <i>✳</i> PLAYBACK-AWARE <i>✳</i> RUST +
+                      WEBASSEMBLY <i>✳</i> LAST.FM ONLY <i>✳</i>
+                    </span>
+                  ))}
+                </div>
               ))}
             </div>
           </section>
@@ -272,9 +281,21 @@ function LandingPage() {
             <div className="feature-grid">
               <Reveal className="feature-card feature-card-red" delay={0.04}>
                 <span className="feature-number">01</span>
-                <div className="feature-symbol symbol-play" aria-hidden="true">
-                  ▶
-                </div>
+                <svg
+                  className="feature-symbol"
+                  viewBox="0 0 48 48"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="24"
+                    cy="24"
+                    r="18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                  />
+                  <path d="m20 16 13 8-13 8z" fill="currentColor" />
+                </svg>
                 <h3>Playback, not guesswork.</h3>
                 <p>
                   Scrobbles are based on observed playback time, excluding
@@ -283,13 +304,19 @@ function LandingPage() {
               </Reveal>
               <Reveal className="feature-card" delay={0.1}>
                 <span className="feature-number">02</span>
-                <div className="feature-symbol symbol-wave" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </div>
+                <svg
+                  className="feature-symbol"
+                  viewBox="0 0 48 48"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8 20v8m8-16v24m8-18v12m8-20v28m8-16v8"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    strokeLinecap="round"
+                  />
+                </svg>
                 <h3>Rust core. Browser speed.</h3>
                 <p>
                   The listening rules and request signing run in a compact
@@ -298,9 +325,27 @@ function LandingPage() {
               </Reveal>
               <Reveal className="feature-card" delay={0.16}>
                 <span className="feature-number">03</span>
-                <div className="feature-symbol symbol-lock" aria-hidden="true">
-                  <span />
-                </div>
+                <svg
+                  className="feature-symbol"
+                  viewBox="0 0 48 48"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M24 5 39 11v11c0 10-6 17-15 21C15 39 9 32 9 22V11z"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="m17 23 5 5 10-11"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
                 <h3>Your data stays yours.</h3>
                 <p>
                   Your Last.fm session and retry queue stay in local browser
@@ -361,17 +406,29 @@ function LandingPage() {
               <Reveal className="install-card install-card-store">
                 <span className="install-tag">COMING SOON</span>
                 <h3>Chrome Web Store</h3>
-                {chromeStoreUrl ? (
-                  <a href={chromeStoreUrl} target="_blank" rel="noreferrer">
-                    Install from Chrome Web Store{' '}
-                    <span aria-hidden="true">↗</span>
-                  </a>
-                ) : (
-                  <p>
-                    The official listing will be linked here after Google
-                    reviews and approves it.
-                  </p>
-                )}
+                <p>
+                  The official listing is being prepared. Check back soon.
+                </p>
+                <button
+                  className="store-button"
+                  type="button"
+                  onClick={showStoreComingSoon}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M4 9h16v11H4zM3 9l2-5h14l2 5M8 9v3m8-3v3M9 20v-6h6v6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  Chrome Web Store
+                  <span className="arrow-icon" aria-hidden="true">
+                    ↗
+                  </span>
+                </button>
               </Reveal>
               <Reveal className="install-card">
                 <span className="install-tag">GITHUB RELEASE</span>
@@ -381,10 +438,16 @@ function LandingPage() {
                   folder in Chrome. GitHub installs need manual updates.
                 </p>
                 <a href={downloadUrl} target="_blank" rel="noreferrer">
-                  Download latest ZIP <span aria-hidden="true">↓</span>
+                  Download latest ZIP{' '}
+                  <span className="arrow-icon" aria-hidden="true">
+                    ↓
+                  </span>
                 </a>
                 <a href={releaseUrl} target="_blank" rel="noreferrer">
-                  Release details <span aria-hidden="true">↗</span>
+                  Release details{' '}
+                  <span className="arrow-icon" aria-hidden="true">
+                    ↗
+                  </span>
                 </a>
               </Reveal>
             </div>
@@ -410,7 +473,10 @@ function LandingPage() {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  GitHub releases <span aria-hidden="true">↗</span>
+                  GitHub releases{' '}
+                  <span className="arrow-icon" aria-hidden="true">
+                    ↗
+                  </span>
                 </a>
                 <a
                   className="button button-dark-outline"
@@ -424,6 +490,32 @@ function LandingPage() {
             </Reveal>
           </section>
         </main>
+
+        <AnimatePresence>
+          {toastMessage && (
+            <motion.div
+              key="store-coming-soon"
+              className="site-toast"
+              role="status"
+              aria-live="polite"
+              initial={
+                reduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 16, scale: 0.98 }
+              }
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={
+                reduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 10, scale: 0.98 }
+              }
+              transition={{ duration: reduceMotion ? 0 : 0.2 }}
+            >
+              <span className="toast-mark" aria-hidden="true">✓</span>
+              {toastMessage}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <footer className="site-footer">
           <div className="footer-identity">
