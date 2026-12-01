@@ -1,0 +1,23 @@
+# Trackmark
+
+> A local-first desktop Chrome extension that scrobbles YouTube Music playback to Last.fm.
+
+## Product
+
+- One playback source: YouTube Music on desktop Chrome.
+- One destination: Last.fm.
+- Playback qualification, Last.fm signing, and queue state run locally in the extension.
+- There is no Trackmark account server, hosted database, or cross-device sync.
+- The Rust core is compiled to WebAssembly and bundled with the extension.
+
+## Links
+
+- [Product site](https://trackmark.kuberbassi.com/)
+- [GitHub repository](https://github.com/kuberbassi/trackmark)
+- [Build and install guide](https://github.com/kuberbassi/trackmark/blob/main/BUILD.md)
+- [Full README](https://github.com/kuberbassi/trackmark/blob/main/README.md)
+- [Latest GitHub release ZIP](https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip)
+- [Chrome Web Store search](https://chromewebstore.google.com/search/Trackmark)
+- [Contact](mailto:me@kuberbassi.com)
+
+The Chrome Web Store listing and GitHub release link become direct installs after their first publication.

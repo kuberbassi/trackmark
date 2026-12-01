@@ -1,125 +1,82 @@
 <div align="center">
-  <img src="public/Icon.png" alt="YT Music Scrobbler logo" width="108" height="108">
-  <h1>YT Music Scrobbler</h1>
-  <p><strong>Automatically synchronize YouTube Music listening history with Last.fm.</strong></p>
+  <img src="extension/assets/trackmark.svg" width="92" height="92" alt="Trackmark logo">
+  <h1>Trackmark</h1>
+  <p><strong>Every play. Remembered.</strong></p>
+  <p>A local-first Chrome extension that scrobbles desktop YouTube Music playback to Last.fm.</p>
   <p>
-    <a href="https://ytscrobbler.kuberbassi.com">Live application</a> ·
-    <a href="https://github.com/kuberbassi/ytmusic-scrobbler">GitHub</a> ·
-    <a href="LICENSE">MIT License</a>
+    <a href="https://chromewebstore.google.com/search/Trackmark">Chrome Web Store search</a>
+    · <a href="https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip">Release ZIP (after first release)</a>
+    · <a href="https://trackmark.kuberbassi.com/">Project site</a>
+    · <a href="BUILD.md">Build & install</a>
+  </p>
+  <p><sub>The Chrome Web Store listing and first GitHub release are not live yet.</sub></p>
+  <p>
+    <a href="https://github.com/kuberbassi/trackmark/blob/main/LICENSE">
+      <img src="https://img.shields.io/github/license/kuberbassi/trackmark?style=flat-square" alt="MIT license">
+    </a>
+    <a href="https://github.com/kuberbassi/trackmark">
+      <img src="https://img.shields.io/badge/platform-Chrome%20desktop-171615?style=flat-square" alt="Chrome desktop">
+    </a>
   </p>
 </div>
 
-## Features
+## How it works
 
-- Background synchronization every five minutes through cron-job.org
-- Works after the browser tab is closed
-- Google sign-in and isolated per-user configuration
-- Server-only storage for Last.fm secrets, session keys, and YouTube headers
-- Persistent duplicate protection across function instances
-- Music-focused filtering for YouTube Music history
-- Atomic user claims, failure backoff, and bounded Vercel function runtime
-- Clear connection health, expired-session warnings, and guided reconnection
-- Supabase Row Level Security with no anon access to credential-bearing tables
-
-## Accuracy limitation
-
-YouTube Music exposes a recent-history snapshot, not exact playback timestamps or
-duration. The backend can reliably detect newly observed tracks and avoid duplicate
-submissions, but it cannot distinguish every legitimate replay of an already-known
-track. Exact playback-aware repeat scrobbling would require a browser, desktop, or
-mobile companion that observes the player directly.
-
-## Project structure
-
-```text
-api/
-  database.py       Supabase REST persistence and sync claims
-  index.py          Flask routes and scrobbling engine
-public/             Icon, robots.txt, and sitemap.xml
-static/
-  css/styles.css    Application styles
-  js/app.js         Dashboard behavior
-  js/legal.js       Legal-page behavior
-supabase/
-  migrations/       Production-safe database migrations
-templates/          Dashboard, callback, and legal templates
-tests/              Focused regression tests
-local_run.py        Local development entry point
-schema.sql          New-project Supabase schema
-vercel.json         Vercel routes and function configuration
+```mermaid
+flowchart LR
+    YT[YouTube Music player] --> PAGE[Page observer]
+    PAGE --> BRIDGE[Content bridge]
+    BRIDGE --> SW[Extension service worker]
+    SW <--> STORE[(Local extension storage)]
+    SW <--> WASM[Rust / WebAssembly core]
+    SW -->|Direct HTTPS| LASTFM[Last.fm API]
+    UI[React popup and settings] <--> SW
+    SITE[Static product site] -. separate .-> PAGES[GitHub Pages]
 ```
 
-## User setup
+The extension tracks observed playback, then sends qualifying scrobbles directly
+to Last.fm. There is no Trackmark account server, hosted database, or
+cross-device sync.
 
-1. Visit [ytscrobbler.kuberbassi.com](https://ytscrobbler.kuberbassi.com) and sign in with Google.
-2. Create a Last.fm API application using the instructions in **Setup Guide**.
-3. Save and authorize the Last.fm account.
-4. Paste YouTube Music browser request headers.
-5. Enable **Auto Scrobble**.
+## What's included
 
-The dashboard contains exact Last.fm callback/homepage values and step-by-step
-instructions for collecting YouTube Music headers.
+| Feature | What it does |
+| --- | --- |
+| Playback-aware scrobbling | Counts listening time; ignores pauses, ads, and large seek jumps |
+| Timing control | Choose a 10–90% threshold, capped at four minutes |
+| Retry queue | Keeps failed scrobbles locally; retry or remove them in settings |
+| Last.fm account | Authorize one account in the current Chrome profile |
+| Rust/WASM core | Handles playback qualification and Last.fm request signing |
 
-## Local development
+This is a focused Last.fm extension, **not a full Web Scrobbler port**. It does
+not include other site connectors, cross-service account controls, or bulk
+metadata editing.
 
-```powershell
-git clone https://github.com/kuberbassi/ytmusic-scrobbler.git
-cd ytmusic-scrobbler
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python local_run.py
-```
+## Project map
 
-Open `http://localhost:3000`.
+| Path | Purpose |
+| --- | --- |
+| `extension/src/page.ts`, `content.ts`, `background.ts` | Player observation, message bridge, and extension logic |
+| `extension/core/` | Rust playback and signing core compiled to WebAssembly |
+| `extension/src/popup.tsx`, `options.tsx`, `ui.css` | React/Framer Motion extension UI |
+| `site/src/` | Animated static landing page, SEO, sitemap, and LLM references |
+| `.github/workflows/` | GitHub Pages deployment and tagged ZIP releases |
+| `BUILD.md` | Short build, test, and installation guide |
 
-Copy `.env.example` to `.env` and supply the required values. Never commit `.env`,
-`.env.local`, Supabase service-role keys, Last.fm secrets, session keys, or YouTube
-browser headers.
+Old hosted-app, Supabase, and Vercel source is not part of this project. The
+site is static and does not receive listening data.
 
-## Production deployment
+## Build and privacy
 
-Required Vercel environment variables:
+Start with [BUILD.md](BUILD.md). Chrome Web Store installs update through
+Chrome after publication. GitHub ZIP installs are manual and do not self-update.
 
-```env
-SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your-server-only-service-role-key
-GOOGLE_CLIENT_ID=your-google-oauth-client-id
-GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
-GOOGLE_REDIRECT_URI=https://your-domain.com/auth/google/callback
-SECRET_KEY=your-random-session-secret
-CRON_SECRET=your-cron-secret
-```
+The Last.fm API shared secret is embedded in the client extension and can be
+inspected in its published files. Do not treat it as a private credential.
 
-For an existing database, apply
-`supabase/migrations/20260825_harden_sync_backend.sql` in Supabase SQL Editor.
-For a new database, use `schema.sql`.
+## Links
 
-Configure cron-job.org to request `/api/cron` every five minutes with:
-
-```text
-Authorization: Bearer <CRON_SECRET>
-```
-
-After deployment, invoke cron once, confirm `last_sync_success_at` updates, and
-verify that Supabase anon/authenticated roles cannot read `users` or `scrobbles`.
-
-## Validation
-
-```powershell
-python -m unittest discover -s tests -v
-python -m py_compile api/index.py api/database.py
-node --check static/js/app.js
-git diff --check
-```
-
-## Public indexing
-
-The hosted application is intentionally excluded from search-engine and AI-crawler
-indexing. It remains accessible to users who have its direct URL. Responsible
-disclosure contacts remain available at
-[`/.well-known/security.txt`](https://ytscrobbler.kuberbassi.com/.well-known/security.txt).
-
-## License
-
-[MIT](LICENSE)
+- [Project site](https://trackmark.kuberbassi.com/)
+- [GitHub releases](https://github.com/kuberbassi/trackmark/releases)
+- [Contact Kuber Bassi](mailto:me@kuberbassi.com)
+- [MIT license](LICENSE)

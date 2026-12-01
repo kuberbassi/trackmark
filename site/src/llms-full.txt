@@ -1,0 +1,63 @@
+# Trackmark: project and architecture
+
+Trackmark is a local-first desktop Chrome extension that observes YouTube Music
+playback and submits qualifying tracks directly to Last.fm. It is intentionally
+not a multi-service scrobbler or a hosted application.
+
+## Data flow
+
+1. `extension/src/page.ts` observes the YouTube Music player in the page context.
+2. `extension/src/content.ts` validates the page message boundary and forwards
+   player snapshots to the extension service worker.
+3. `extension/src/background.ts` handles Last.fm authorization, preferences,
+   playback state, queue retries, and direct HTTPS requests.
+4. `extension/core/src/lib.rs` compiles to WebAssembly and provides playback
+   accumulation, configurable threshold checks, and Last.fm API signatures.
+5. The popup and options page send messages to the service worker. Account
+   authorization, preferences, and retryable scrobbles stay in local Chrome
+   extension storage.
+
+```text
+YouTube Music player
+        |
+        v
+ page.ts -> content.ts -> background.ts <-> local extension storage
+                               |
+                               +--> Rust/WASM playback and signing core
+                               |
+                               +--> Last.fm API (direct HTTPS)
+
+ popup.tsx / options.tsx ------^
+```
+
+## Current features
+
+- Automatic desktop YouTube Music playback observation.
+- Last.fm account authorization and Now Playing updates.
+- Scrobble threshold preference from 10% to 90%, with a four-minute cap.
+- Playback-time accounting that ignores pauses, ads, and large seek jumps.
+- Local retry queue with manual retry and individual removal.
+- Enable/disable control, current-playback status, and privacy information.
+- React/TypeScript interface with Framer Motion and reduced-motion support.
+- Rust/WebAssembly core bundled in the extension.
+
+Trackmark does not import listening history from other devices. It does not
+include Web Scrobbler's multi-site connector catalog, cross-service account
+controls, or bulk metadata editing.
+
+## Website and distribution
+
+The product website is a static GitHub Pages build. It has no application API
+and does not process listening data. Chrome Web Store installations update
+through Chrome after publication. GitHub ZIP installations require manual
+downloads and reloads; they have no self-updater.
+
+The shared Last.fm API secret is compiled into a client-side extension and is
+inspectable in its published files. Do not treat it as a private credential.
+
+## Project links
+
+- Site: https://trackmark.kuberbassi.com/
+- Source: https://github.com/kuberbassi/trackmark
+- Build instructions: https://github.com/kuberbassi/trackmark/blob/main/BUILD.md
+- Support: mailto:me@kuberbassi.com

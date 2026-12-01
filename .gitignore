@@ -1,39 +1,17 @@
-# Environment
 .env
 .env.local
-oauth.json
-browser.json
-headers_auth.json
+.env.*
+!.env.example
+node_modules/
+dist/
+target/
+extension/core/target/
+extension/src/wasm/*
+!extension/src/wasm/.gitignore
 
-# User data - NEVER commit these!
-api/config.json
-api/scrobbled.json
-
-# Scratch & Test Artifacts
-scratch/
-.antigravityignore
-
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.Python
-venv/
-.venv/
-env/
-
-# IDE
 .idea/
 .vscode/
 *.swp
 *.swo
-
-# Vercel
-.vercel
-
-# OS
 .DS_Store
 Thumbs.db
-
-.env.*
-!.env.example

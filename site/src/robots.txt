@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://trackmark.kuberbassi.com/sitemap.xml

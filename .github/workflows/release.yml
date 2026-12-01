@@ -1,0 +1,53 @@
+name: Build extension release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - run: cargo install wasm-pack --locked
+      - run: npm ci
+        working-directory: extension
+      - name: Verify tag and extension versions
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const expected = process.env.RELEASE_TAG.replace(/^v/, "");
+            for (const file of ["extension/manifest.json", "extension/package.json"]) {
+              const actual = JSON.parse(readFileSync(file, "utf8")).version;
+              if (actual !== expected) {
+                throw new Error(`${file} version ${actual} does not match tag v${expected}`);
+              }
+            }
+          '
+      - name: Build signed extension package
+        working-directory: extension
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
+        run: |
+          npm run package
+          cd dist
+          zip -qr ../trackmark.zip .
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" extension/trackmark.zip --verify-tag --generate-notes
