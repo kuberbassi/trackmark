@@ -33,7 +33,7 @@ unpacked**. Reload the YouTube tab after reloading the extension.
 3. Add the name, short and full descriptions, screenshots, icon, support email,
    privacy disclosures, and distribution settings.
 4. Submit for review. After approval, copy the listing URL and update the
-   website's Store link in `site/src/site.tsx`.
+   `chromeStoreUrl` value in `site/src/site.tsx`.
 
 Chrome handles updates for Store installs. No updater setting or server is
 needed.

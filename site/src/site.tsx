@@ -13,6 +13,7 @@ import 'lenis/dist/lenis.css';
 
 const githubUrl = 'https://github.com/kuberbassi/trackmark';
 const releaseUrl = 'https://github.com/kuberbassi/trackmark/releases';
+const chromeStoreUrl: string | null = null;
 const copyrightYear = new Date().getFullYear();
 const copyrightYears =
   copyrightYear <= 2026 ? '2026' : `2026-${String(copyrightYear).slice(-2)}`;
@@ -358,10 +359,17 @@ function LandingPage() {
               <Reveal className="install-card install-card-store">
                 <span className="install-tag">COMING SOON</span>
                 <h3>Chrome Web Store</h3>
-                <p>
-                  The official listing will be linked here after Google reviews
-                  and approves it.
-                </p>
+                {chromeStoreUrl ? (
+                  <a href={chromeStoreUrl} target="_blank" rel="noreferrer">
+                    Install from Chrome Web Store{' '}
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                ) : (
+                  <p>
+                    The official listing will be linked here after Google
+                    reviews and approves it.
+                  </p>
+                )}
               </Reveal>
               <Reveal className="install-card">
                 <span className="install-tag">GITHUB RELEASE</span>
