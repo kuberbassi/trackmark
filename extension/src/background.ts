@@ -4,13 +4,16 @@ import initWasm, {
   should_scrobble,
   sign_api_params,
 } from './wasm/scrobble_core';
+import { getYouTubeMetadata } from './youtube-metadata';
 import type {
   ExtensionMessage,
   ExtensionStatus,
   PlayerSnapshot,
   QueuedScrobble,
   QueueSnapshot,
+  ScrobbleState,
 } from './shared';
+import { isMusicSource } from './shared';
 
 const API_URL = 'https://ws.audioscrobbler.com/2.0/';
 const SETTINGS_KEY = 'settings';
@@ -34,6 +37,8 @@ interface PlaybackState extends PlayerSnapshot {
   observedAtMilliseconds: number;
   scrobbled: boolean;
   nowPlayingSent: boolean;
+  nowPlayingAttemptAtMilliseconds: number;
+  scrobbleState: ScrobbleState;
   queueFull?: boolean;
 }
 
@@ -69,6 +74,29 @@ async function getQueue(): Promise<QueuedScrobble[]> {
 
 async function setLastMessage(message: string): Promise<void> {
   await chrome.storage.local.set({ [LAST_MESSAGE_KEY]: message });
+}
+
+async function updatePlaybackFeedback(
+  instanceId: string,
+  feedback: Partial<
+    Pick<PlaybackState, 'nowPlayingSent' | 'scrobbleState'>
+  >,
+): Promise<void> {
+  const stored = await chrome.storage.session.get(null);
+  const updates: Record<string, PlaybackState> = {};
+  for (const [key, value] of Object.entries(stored)) {
+    if (
+      (key === CURRENT_PLAYBACK_KEY || key.startsWith('playback:')) &&
+      value &&
+      typeof value === 'object' &&
+      (value as PlaybackState).instanceId === instanceId
+    ) {
+      updates[key] = { ...(value as PlaybackState), ...feedback };
+    }
+  }
+  if (Object.keys(updates).length) {
+    await chrome.storage.session.set(updates);
+  }
 }
 
 function requireApiCredentials(): void {
@@ -199,7 +227,7 @@ function makeScrobbleParams(scrobbles: QueuedScrobble[]): Record<string, string>
   return params;
 }
 
-async function submitNowPlaying(track: PlayerSnapshot): Promise<void> {
+async function submitNowPlaying(track: PlayerSnapshot): Promise<boolean> {
   try {
     const params: Record<string, string> = {
       method: 'track.updateNowPlaying',
@@ -211,6 +239,8 @@ async function submitNowPlaying(track: PlayerSnapshot): Promise<void> {
       params.duration = String(Math.round(track.durationSeconds));
     }
     await lastFmRequest(params, true);
+    await setLastMessage('Now Playing updated on Last.fm.');
+    return true;
   } catch (error) {
     if ((error as LastFmError).code === 9) {
       const settings = await getSettings();
@@ -219,6 +249,7 @@ async function submitNowPlaying(track: PlayerSnapshot): Promise<void> {
     await setLastMessage(
       `Now Playing was not sent: ${error instanceof Error ? error.message : 'unknown error'}`,
     );
+    return false;
   }
 }
 
@@ -243,6 +274,7 @@ async function flushQueueImpl(): Promise<void> {
 
   let submitted = 0;
   let ignored = 0;
+  let feedbackError = '';
   for (const scrobble of queue.slice(0, 50)) {
     try {
       const data = await lastFmRequest(makeScrobbleParams([scrobble]), true);
@@ -268,6 +300,16 @@ async function flushQueueImpl(): Promise<void> {
       await chrome.storage.local.set({
         [QUEUE_KEY]: currentQueue.filter((entry) => entry.id !== scrobble.id),
       });
+      try {
+        await updatePlaybackFeedback(scrobble.id, {
+          scrobbleState: accepted > 0 ? 'scrobbled' : 'ignored',
+        });
+      } catch (error) {
+        feedbackError =
+          error instanceof Error
+            ? error.message
+            : 'Could not update the playback status.';
+      }
       submitted += accepted;
       ignored += ignoredCount;
     } catch (error) {
@@ -293,7 +335,11 @@ async function flushQueueImpl(): Promise<void> {
       return;
     }
   }
-  if (submitted > 0 || ignored > 0) {
+  if (feedbackError) {
+    await setLastMessage(
+      `Last.fm accepted the response, but Trackmark could not refresh playback status: ${feedbackError}`,
+    );
+  } else if (submitted > 0 || ignored > 0) {
     const sentMessage =
       submitted > 0
         ? `Scrobbled ${submitted} track${submitted === 1 ? '' : 's'}.`
@@ -325,13 +371,18 @@ async function enqueueScrobble(track: PlaybackState): Promise<boolean> {
 
 function validSnapshot(snapshot: PlayerSnapshot): boolean {
   return (
+    typeof snapshot?.videoId === 'string' &&
+    snapshot.videoId.length <= 100 &&
     typeof snapshot?.trackId === 'string' &&
     snapshot.trackId.length <= 2000 &&
     typeof snapshot?.instanceId === 'string' &&
     snapshot.instanceId.length <= 500 &&
+    typeof snapshot?.observedAtMilliseconds === 'number' &&
+    Number.isFinite(snapshot.observedAtMilliseconds) &&
     typeof snapshot?.title === 'string' &&
     typeof snapshot?.artist === 'string' &&
     typeof snapshot?.album === 'string' &&
+    (snapshot?.musicSource === null || isMusicSource(snapshot?.musicSource)) &&
     typeof snapshot?.durationSeconds === 'number' &&
     Number.isFinite(snapshot.durationSeconds) &&
     typeof snapshot?.currentTimeSeconds === 'number' &&
@@ -345,6 +396,9 @@ function validSnapshot(snapshot: PlayerSnapshot): boolean {
     Number.isFinite(snapshot.startedAtSeconds) &&
     typeof snapshot?.playing === 'boolean' &&
     typeof snapshot?.isAd === 'boolean' &&
+    ['pending', 'allowed', 'blocked', 'unknown'].includes(
+      snapshot?.musicEligibility,
+    ) &&
     snapshot.title.trim().length > 0 &&
     snapshot.artist.trim().length > 0 &&
     snapshot.title.length <= 500 &&
@@ -387,25 +441,39 @@ async function processPlayerUpdate(
   const stored = await chrome.storage.session.get(key);
   const previous = stored[key] as PlaybackState | undefined;
   const now = Date.now();
+  const observedAt = snapshot.observedAtMilliseconds;
   const samePlay = previous?.instanceId === snapshot.instanceId;
+  if (
+    samePlay &&
+    previous &&
+    observedAt <= previous.observedAtMilliseconds
+  ) {
+    return;
+  }
   const state: PlaybackState = samePlay
     ? {
         ...previous,
         ...snapshot,
         playedSeconds: previous.playedSeconds,
-        observedAtMilliseconds: now,
+        observedAtMilliseconds: observedAt,
         scrobbled: previous.scrobbled,
         nowPlayingSent: previous.nowPlayingSent,
+        nowPlayingAttemptAtMilliseconds:
+          previous.nowPlayingAttemptAtMilliseconds ?? 0,
+        scrobbleState: previous.scrobbleState ?? 'waiting',
       }
     : {
         ...snapshot,
         playedSeconds: 0,
-        observedAtMilliseconds: now,
+        observedAtMilliseconds: observedAt,
         scrobbled: false,
         nowPlayingSent: false,
+        nowPlayingAttemptAtMilliseconds: 0,
+        scrobbleState: 'waiting',
       };
 
-  if (previous && samePlay) {
+  const musicEligible = snapshot.musicEligibility === 'allowed';
+  if (previous && samePlay && musicEligible) {
     await coreReady;
     state.playedSeconds = accumulate_played_seconds(
       previous.playedSeconds,
@@ -416,11 +484,13 @@ async function processPlayerUpdate(
       previous.playbackRate,
       previous.seeking,
       snapshot.currentTimeSeconds,
-      now,
+      observedAt,
       snapshot.isAd,
       snapshot.playbackRate,
       snapshot.seeking,
     );
+  } else if (!musicEligible) {
+    state.playedSeconds = 0;
   }
 
   await chrome.storage.session.set({ [key]: state });
@@ -432,18 +502,36 @@ async function processPlayerUpdate(
     await chrome.storage.session.set({ [key]: state });
   }
 
-  if (snapshot.isAd || !snapshot.title.trim() || !snapshot.artist.trim()) return;
+  if (
+    !musicEligible ||
+    snapshot.isAd ||
+    !snapshot.title.trim() ||
+    !snapshot.artist.trim()
+  ) {
+    return;
+  }
 
   const settings = await getSettings();
   if (
     snapshot.playing &&
     !state.nowPlayingSent &&
+    now - state.nowPlayingAttemptAtMilliseconds >= 30_000 &&
     settings.enabled !== false &&
     settings.sessionKey
   ) {
-    state.nowPlayingSent = true;
+    state.nowPlayingAttemptAtMilliseconds = now;
     await chrome.storage.session.set({ [key]: state });
-    await submitNowPlaying(snapshot);
+    if (await submitNowPlaying(snapshot)) {
+      state.nowPlayingSent = true;
+      await chrome.storage.session.set({ [key]: state });
+      try {
+        await updatePlaybackFeedback(state.instanceId, { nowPlayingSent: true });
+      } catch (error) {
+        await setLastMessage(
+          `Now Playing was sent, but Trackmark could not refresh playback status: ${error instanceof Error ? error.message : 'unknown error'}`,
+        );
+      }
+    }
   }
 
   if (settings.enabled === false || state.scrobbled) return;
@@ -457,11 +545,22 @@ async function processPlayerUpdate(
     )
   ) {
     state.scrobbled = true;
+    state.scrobbleState = 'queued';
     await chrome.storage.session.set({ [key]: state });
+    const currentPlayback = (await chrome.storage.session.get(
+      CURRENT_PLAYBACK_KEY,
+    ))[CURRENT_PLAYBACK_KEY] as PlaybackState | undefined;
+    if (currentPlayback?.instanceId === state.instanceId) {
+      await chrome.storage.session.set({ [CURRENT_PLAYBACK_KEY]: state });
+    }
     if (!(await enqueueScrobble(state))) {
       state.scrobbled = false;
+      state.scrobbleState = 'waiting';
       state.queueFull = true;
       await chrome.storage.session.set({ [key]: state });
+      await updatePlaybackFeedback(state.instanceId, {
+        scrobbleState: 'waiting',
+      });
       await setLastMessage(
         'Scrobble queue is full. The current track will be queued after older tracks are submitted.',
       );
@@ -498,15 +597,21 @@ async function getStatus(): Promise<ExtensionStatus> {
     queueCount: queue.length,
     lastMessage:
       (messageData[LAST_MESSAGE_KEY] as string | undefined) ??
-      'Ready when YouTube Music is playing.',
+      'Ready when music is playing on YouTube.',
     currentTrack: playback
       ? {
           title: playback.title,
           artist: playback.artist,
           playing: playback.playing,
+          currentTimeSeconds: playback.currentTimeSeconds,
+          durationSeconds: playback.durationSeconds,
           playedSeconds: playback.playedSeconds,
           thresholdSeconds: threshold >= 0 ? threshold : null,
           isAd: playback.isAd,
+          nowPlayingSent: playback.nowPlayingSent,
+          scrobbleState: playback.scrobbleState ?? 'waiting',
+          musicEligibility: playback.musicEligibility,
+          musicSource: playback.musicSource ?? null,
         }
       : null,
   };
@@ -525,9 +630,52 @@ async function handleMessage(
   sender: chrome.runtime.MessageSender,
 ): Promise<unknown> {
   switch (message.type) {
+    case 'FETCH_YOUTUBE_METADATA': {
+      const tabUrl = sender.tab?.url;
+      if (
+        !tabUrl?.startsWith('https://www.youtube.com/') ||
+        !/^[\w-]{11}$/.test(message.videoId)
+      ) {
+        throw new Error('YouTube metadata can only be requested for a YouTube video.');
+      }
+      return getYouTubeMetadata(message.videoId);
+    }
+    case 'SET_TRACK_LOVED': {
+      const tabUrl = sender.tab?.url;
+      if (
+        !tabUrl?.startsWith('https://www.youtube.com/') ||
+        !/^[\w-]{11}$/.test(message.videoId) ||
+        typeof message.loved !== 'boolean' ||
+        typeof message.artist !== 'string' ||
+        typeof message.title !== 'string' ||
+        !message.artist.trim() ||
+        !message.title.trim() ||
+        message.artist.length > 500 ||
+        message.title.length > 500
+      ) {
+        throw new Error('Invalid YouTube track love action.');
+      }
+
+      const metadata = await getYouTubeMetadata(message.videoId);
+      if (metadata.isMusic !== true) {
+        throw new Error('Last.fm love sync requires verified music metadata.');
+      }
+      await lastFmRequest(
+        {
+          method: message.loved ? 'track.love' : 'track.unlove',
+          artist: message.artist,
+          track: message.title,
+        },
+        true,
+      );
+      await setLastMessage(
+        `${message.loved ? 'Loved' : 'Unloved'} ${message.title} on Last.fm.`,
+      );
+      return { ok: true };
+    }
     case 'PLAYER_UPDATE':
       await handlePlayerUpdate(message.payload, sender.tab?.id);
-      return { ok: true };
+      return getStatus();
     case 'GET_STATUS':
       return getStatus();
     case 'AUTH_BEGIN':

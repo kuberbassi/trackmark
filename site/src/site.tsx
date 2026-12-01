@@ -11,10 +11,8 @@ import { createRoot } from 'react-dom/client';
 import './site.css';
 import 'lenis/dist/lenis.css';
 
-const chromeStoreUrl = 'https://chromewebstore.google.com/search/Trackmark';
 const githubUrl = 'https://github.com/kuberbassi/trackmark';
-const releaseUrl =
-  'https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip';
+const releaseUrl = 'https://github.com/kuberbassi/trackmark/releases';
 const copyrightYear = new Date().getFullYear();
 const copyrightYears =
   copyrightYear <= 2026 ? '2026' : `2026-${String(copyrightYear).slice(-2)}`;
@@ -115,7 +113,7 @@ function LandingPage() {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: reduceMotion ? 0 : 0.5 }}
               >
-                YOUTUBE MUSIC <span>×</span> LAST.FM
+                YOUTUBE MUSIC + YOUTUBE <span>×</span> LAST.FM
               </motion.p>
               <motion.h1
                 initial={reduceMotion ? false : { opacity: 0, y: 18 }}
@@ -136,8 +134,8 @@ function LandingPage() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: reduceMotion ? 0 : 0.5, delay: 0.18 }}
               >
-                A small, local-first Chrome extension that turns your YouTube
-                Music listening into Last.fm scrobbles. Nothing to host. Nothing
+                A small, local-first Chrome extension that scrobbles verified
+                music from YouTube Music and YouTube. Nothing to host. Nothing
                 to sync.
               </motion.p>
               <motion.div
@@ -148,19 +146,19 @@ function LandingPage() {
               >
                 <a
                   className="button button-primary hero-button"
-                  href={chromeStoreUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Chrome Web Store <span aria-hidden="true">↗</span>
-                </a>
-                <a
-                  className="button button-outline hero-button"
                   href={releaseUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Direct ZIP <span aria-hidden="true">↓</span>
+                  GitHub releases <span aria-hidden="true">↗</span>
+                </a>
+                <a
+                  className="button button-outline hero-button"
+                  href={githubUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View source <span aria-hidden="true">↗</span>
                 </a>
               </motion.div>
               <motion.p
@@ -169,8 +167,7 @@ function LandingPage() {
                 animate={{ opacity: 1 }}
                 transition={{ duration: reduceMotion ? 0 : 0.5, delay: 0.4 }}
               >
-                Chrome desktop <span>·</span> One source <span>·</span> One
-                destination
+                Chrome desktop <span>·</span> Music only <span>·</span> Last.fm
               </motion.p>
             </div>
 
@@ -329,8 +326,8 @@ function LandingPage() {
                   },
                   {
                     number: '02',
-                    title: 'Play on YouTube Music',
-                    body: 'Keep Chrome open with a music.youtube.com tab playing.',
+                    title: 'Play music on YouTube',
+                    body: 'Category, YouTube Music, Topic metadata, and song-title signals verify music. Unknown videos are skipped.',
                   },
                   {
                     number: '03',
@@ -359,32 +356,28 @@ function LandingPage() {
             </Reveal>
             <div className="install-grid">
               <Reveal className="install-card install-card-store">
-                <span className="install-tag">RECOMMENDED</span>
+                <span className="install-tag">COMING SOON</span>
                 <h3>Chrome Web Store</h3>
                 <p>
-                  Install the reviewed Chrome version. Chrome handles extension
-                  updates automatically after you install it from the Store.
+                  The official listing will be linked here after Google reviews
+                  and approves it.
                 </p>
-                <a href={chromeStoreUrl} target="_blank" rel="noreferrer">
-                  Open Chrome Web Store <span aria-hidden="true">↗</span>
-                </a>
               </Reveal>
               <Reveal className="install-card">
                 <span className="install-tag">GITHUB RELEASE</span>
                 <h3>Direct ZIP</h3>
                 <p>
-                  Download the release package and load it with Chrome Developer
-                  mode. ZIP installs do not update themselves.
+                  Download the ZIP from a release, extract it, then load the
+                  folder in Chrome. GitHub installs need manual updates.
                 </p>
                 <a href={releaseUrl} target="_blank" rel="noreferrer">
-                  Download Trackmark ZIP <span aria-hidden="true">↓</span>
+                  Open GitHub releases <span aria-hidden="true">↗</span>
                 </a>
               </Reveal>
             </div>
             <p className="install-note">
-              The Chrome Web Store listing is not live yet. Until it is
-              published, its button opens a Trackmark search; the direct ZIP
-              becomes available after the first GitHub release.
+              Choose the latest release to find the ZIP. Chrome updates Store
+              installs automatically after the Store listing is live.
             </p>
           </section>
 
@@ -400,11 +393,11 @@ function LandingPage() {
               <div className="hero-actions">
                 <a
                   className="button button-paper"
-                  href={chromeStoreUrl}
+                  href={releaseUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Chrome Web Store <span aria-hidden="true">↗</span>
+                  GitHub releases <span aria-hidden="true">↗</span>
                 </a>
                 <a
                   className="button button-dark-outline"

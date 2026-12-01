@@ -1,63 +1,51 @@
-# Trackmark: project and architecture
+# Trackmark
 
-Trackmark is a local-first desktop Chrome extension that observes YouTube Music
-playback and submits qualifying tracks directly to Last.fm. It is intentionally
-not a multi-service scrobbler or a hosted application.
+Trackmark is a local-first Chrome extension for scrobbling desktop YouTube
+Music and verified music videos on YouTube to Last.fm.
 
-## Data flow
+## What it does
 
-1. `extension/src/page.ts` observes the YouTube Music player in the page context.
-2. `extension/src/content.ts` validates the page message boundary and forwards
-   player snapshots to the extension service worker.
-3. `extension/src/background.ts` handles Last.fm authorization, preferences,
-   playback state, queue retries, and direct HTTPS requests.
-4. `extension/core/src/lib.rs` compiles to WebAssembly and provides playback
-   accumulation, configurable threshold checks, and Last.fm API signatures.
-5. The popup and options page send messages to the service worker. Account
-   authorization, preferences, and retryable scrobbles stay in local Chrome
-   extension storage.
+- Reads playback position, duration, pause, seek, and ad state.
+- Checks YouTube categories, YouTube Music recognition, Topic descriptions,
+  chapters, and strong title patterns before accepting YouTube videos.
+- Sends qualifying artist, track, album, and duration metadata directly to
+  Last.fm.
+- Shows playback status in the extension popup and on YouTube.
+- Stores Last.fm authorization, preferences, playback state, and retryable
+  scrobbles in the current Chrome profile.
+- Syncs likes from verified YouTube music videos to Last.fm.
 
-```text
-YouTube Music player
-        |
-        v
- page.ts -> content.ts -> background.ts <-> local extension storage
-                               |
-                               +--> Rust/WASM playback and signing core
-                               |
-                               +--> Last.fm API (direct HTTPS)
+## How it works
 
- popup.tsx / options.tsx ------^
-```
+The page observer reads YouTube's player. The content script passes validated
+playback messages to the extension service worker. TypeScript handles
+metadata, Last.fm requests, and local storage. A Rust/WebAssembly core counts
+listening time and signs Last.fm API requests. The static website does not
+receive playback data.
 
-## Current features
+## Scrobble rules
 
-- Automatic desktop YouTube Music playback observation.
-- Last.fm account authorization and Now Playing updates.
-- Scrobble threshold preference from 10% to 90%, with a four-minute cap.
-- Playback-time accounting that ignores pauses, ads, and large seek jumps.
-- Local retry queue with manual retry and individual removal.
-- Enable/disable control, current-playback status, and privacy information.
-- React/TypeScript interface with Framer Motion and reduced-motion support.
-- Rust/WebAssembly core bundled in the extension.
+Trackmark counts observed playback, not wall-clock time. Pauses, ads, and large
+seek jumps do not count. Tracks shorter than Last.fm's 30-second minimum are
+skipped. The selected 10–90% threshold is capped at four minutes of listening.
+Unknown YouTube videos are skipped rather than guessed.
 
-Trackmark does not import listening history from other devices. It does not
-include Web Scrobbler's multi-site connector catalog, cross-service account
-controls, or bulk metadata editing.
+## Artwork
 
-## Website and distribution
+Trackmark sends metadata, not image files. Last.fm chooses artwork from its
+catalog; the Last.fm scrobble API does not accept a cover image.
 
-The product website is a static GitHub Pages build. It has no application API
-and does not process listening data. Chrome Web Store installations update
-through Chrome after publication. GitHub ZIP installations require manual
-downloads and reloads; they have no self-updater.
+## Updates and privacy
 
-The shared Last.fm API secret is compiled into a client-side extension and is
-inspectable in its published files. Do not treat it as a private credential.
+Chrome updates installs from the Chrome Web Store. GitHub ZIP installs are
+manual and do not self-update. Trackmark has no account server, hosted
+listening database, or cross-device history sync. Last.fm account session data
+stays in Chrome storage.
 
 ## Project links
 
-- Site: https://trackmark.kuberbassi.com/
-- Source: https://github.com/kuberbassi/trackmark
-- Build instructions: https://github.com/kuberbassi/trackmark/blob/main/BUILD.md
-- Support: mailto:me@kuberbassi.com
+- Website: https://trackmark.kuberbassi.com/
+- Repository: https://github.com/kuberbassi/trackmark
+- Releases: https://github.com/kuberbassi/trackmark/releases
+- Build guide: https://github.com/kuberbassi/trackmark/blob/main/BUILD.md
+- Contact: mailto:me@kuberbassi.com

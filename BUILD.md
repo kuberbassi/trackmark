@@ -2,54 +2,51 @@
 
 ## Requirements
 
-- Node.js 22+
+- Node.js 22 or newer
 - Rust with the `wasm32-unknown-unknown` target
 - `wasm-pack` (`cargo install wasm-pack --locked`)
-- A Last.fm API key and shared secret for a working build
+- A Last.fm API key and shared secret
 
-## Local production-test build
+## Build a test package
 
-From the repository root, run in PowerShell:
-
-```powershell
-Set-Location .\extension
-Copy-Item .env.example .env.local
-```
-
-Edit `extension/.env.local` with the publisher's 32-character
-`LASTFM_API_KEY` and `LASTFM_API_SECRET`. Keep this ignored local file private.
-The shared secret is bundled into the extension and is inspectable by users.
-
-When registering the Last.fm API application, use:
-
-| Field | Value |
-| --- | --- |
-| Application name | `Trackmark` |
-| Description | `Scrobbles YouTube Music playback to Last.fm from desktop Chrome.` |
-| Application homepage | `https://trackmark.kuberbassi.com/` |
-| Callback URL | Leave blank. Trackmark uses Last.fm's desktop/mobile token flow, not a web callback. |
+Open PowerShell in `extension` and create `.env.local` with the Last.fm
+application key and secret. This file is ignored by Git. The credentials are
+compiled into the extension package and can be seen by anyone who receives it.
 
 ```powershell
 npm ci
 npm run check
 npm run test:core
+npm run test:youtube
 npm run package
-Compress-Archive -Path .\dist\* -DestinationPath .\trackmark.zip -Force
+tar.exe -a -c -f .\trackmark.zip -C .\dist manifest.json background.js content.js options.html options.js page.js popup.html popup.js ui.css assets fonts wasm icon16.png icon48.png icon128.png
 ```
 
-The ZIP contains `manifest.json` at its root. Extract it, open
-`chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
-Keep the extracted folder in place while testing.
+The ZIP must contain `manifest.json` at its root. To test it, extract the ZIP,
+open `chrome://extensions`, enable **Developer mode**, and choose **Load
+unpacked**. Reload the YouTube tab after reloading the extension.
 
-## Publish later
+## Publish on Chrome Web Store
 
-- **Chrome Web Store:** upload `trackmark.zip` in the Developer Dashboard and
-  submit the listing for review. Chrome updates Store installs automatically.
-- **GitHub ZIP:** update the versions in `extension/manifest.json` and
-  `extension/package.json`, then push a matching `vX.Y.Z` tag. The release
-  workflow needs Actions secrets `LASTFM_API_KEY` and `LASTFM_API_SECRET`.
-  ZIP installs must be updated manually.
-- **Product site:** run `npm run build:site` from `extension`. GitHub Pages
-  deploys on pushes to `main` after Pages is enabled in repository settings.
+1. Sign in to the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole/).
+2. Choose **Add new item** and upload `trackmark.zip`.
+3. Add the name, short and full descriptions, screenshots, icon, support email,
+   privacy disclosures, and distribution settings.
+4. Submit for review. After approval, copy the listing URL and update the
+   website's Store link in `site/src/site.tsx`.
 
-See [extension/README.md](extension/README.md) for the full publishing steps.
+Chrome handles updates for Store installs. No updater setting or server is
+needed.
+
+## GitHub and website
+
+The release workflow runs on a matching `vX.Y.Z` tag and checks that the tag
+matches the extension version. It builds `trackmark.zip` and attaches it to the
+GitHub Release. The workflow currently needs `LASTFM_API_KEY` and
+`LASTFM_API_SECRET` to build; those credentials are embedded in the package.
+
+GitHub ZIP installs do not update themselves. Download a newer ZIP, extract it,
+and reload the extension in `chrome://extensions`.
+
+The website is static. GitHub Actions deploys it to GitHub Pages after pushes
+to `main` when Pages is configured to use **GitHub Actions**.

@@ -1,6 +1,25 @@
+export type MusicSource =
+  | 'youtube-category'
+  | 'youtube-music'
+  | 'topic-description'
+  | 'title-pattern';
+
+export function isMusicSource(value: unknown): value is MusicSource {
+  return (
+    value === 'youtube-category' ||
+    value === 'youtube-music' ||
+    value === 'topic-description' ||
+    value === 'title-pattern'
+  );
+}
+
 export interface PlayerSnapshot {
+  videoId: string;
   trackId: string;
   instanceId: string;
+  observedAtMilliseconds: number;
+  musicEligibility: 'pending' | 'allowed' | 'blocked' | 'unknown';
+  musicSource: MusicSource | null;
   title: string;
   artist: string;
   album: string;
@@ -13,8 +32,27 @@ export interface PlayerSnapshot {
   isAd: boolean;
 }
 
+export interface YouTubeMetadata {
+  category: string | null;
+  isMusic: boolean | null;
+  musicSource: MusicSource | null;
+  artist: string | null;
+  title: string | null;
+  album: string | null;
+}
+
+export type ScrobbleState = 'waiting' | 'queued' | 'scrobbled' | 'ignored';
+
 export type ExtensionMessage =
   | { type: 'PLAYER_UPDATE'; payload: PlayerSnapshot }
+  | { type: 'FETCH_YOUTUBE_METADATA'; videoId: string }
+  | {
+      type: 'SET_TRACK_LOVED';
+      videoId: string;
+      loved: boolean;
+      artist: string;
+      title: string;
+    }
   | { type: 'GET_STATUS' }
   | { type: 'AUTH_BEGIN' }
   | { type: 'AUTH_FINISH' }
@@ -50,8 +88,14 @@ export interface ExtensionStatus {
     title: string;
     artist: string;
     playing: boolean;
+    currentTimeSeconds: number;
+    durationSeconds: number;
     playedSeconds: number;
     thresholdSeconds: number | null;
     isAd: boolean;
+    nowPlayingSent: boolean;
+    scrobbleState: ScrobbleState;
+    musicEligibility: PlayerSnapshot['musicEligibility'];
+    musicSource: MusicSource | null;
   } | null;
 }

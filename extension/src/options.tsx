@@ -525,7 +525,8 @@ function OptionsApp() {
                       <span className="section-label">YOUR DATA</span>
                       <h2>Private by design</h2>
                       <p>
-                        No Trackmark account, remote database, or sync service.
+                        Your Last.fm session and retry queue stay in this
+                        browser.
                       </p>
                     </div>
                     <section className="card setting-card privacy-list">
@@ -546,10 +547,21 @@ function OptionsApp() {
                         </p>
                       </div>
                       <div>
-                        <strong>Limited to YouTube Music</strong>
+                        <strong>YouTube music metadata</strong>
                         <p>
-                          Playback observation runs only on
-                          music.youtube.com.
+                          Trackmark verifies YouTube videos using category,
+                          YouTube Music recognition, official Topic metadata,
+                          and strong song-title patterns. Unknown videos are
+                          not scrobbled. Like or unlike a verified music
+                          watch-page video to update its Last.fm love state.
+                        </p>
+                      </div>
+                      <div>
+                        <strong>YouTube music filtering</strong>
+                        <p>
+                          YouTube Music tracks and videos categorized as Music
+                          can scrobble. Other or unverified YouTube categories
+                          are ignored.
                         </p>
                       </div>
                     </section>

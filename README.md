@@ -1,22 +1,12 @@
 <div align="center">
-  <img src="extension/assets/trackmark.svg" width="92" height="92" alt="Trackmark logo">
+  <img src="extension/assets/trackmark.svg" width="88" height="88" alt="Trackmark">
   <h1>Trackmark</h1>
-  <p><strong>Every play. Remembered.</strong></p>
-  <p>A local-first Chrome extension that scrobbles desktop YouTube Music playback to Last.fm.</p>
+  <p><strong>YouTube music, remembered on Last.fm.</strong></p>
+  <p>A small Chrome extension. No Trackmark account. No sync server.</p>
   <p>
-    <a href="https://chromewebstore.google.com/search/Trackmark">Chrome Web Store search</a>
-    · <a href="https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip">Release ZIP (after first release)</a>
-    · <a href="https://trackmark.kuberbassi.com/">Project site</a>
-    · <a href="BUILD.md">Build & install</a>
-  </p>
-  <p><sub>The Chrome Web Store listing and first GitHub release are not live yet.</sub></p>
-  <p>
-    <a href="https://github.com/kuberbassi/trackmark/blob/main/LICENSE">
-      <img src="https://img.shields.io/github/license/kuberbassi/trackmark?style=flat-square" alt="MIT license">
-    </a>
-    <a href="https://github.com/kuberbassi/trackmark">
-      <img src="https://img.shields.io/badge/platform-Chrome%20desktop-171615?style=flat-square" alt="Chrome desktop">
-    </a>
+    <a href="https://trackmark.kuberbassi.com/">Website</a>
+    · <a href="https://github.com/kuberbassi/trackmark/releases">GitHub releases</a>
+    · <a href="BUILD.md">Build and install</a>
   </p>
 </div>
 
@@ -24,59 +14,61 @@
 
 ```mermaid
 flowchart LR
-    YT[YouTube Music player] --> PAGE[Page observer]
-    PAGE --> BRIDGE[Content bridge]
-    BRIDGE --> SW[Extension service worker]
-    SW <--> STORE[(Local extension storage)]
-    SW <--> WASM[Rust / WebAssembly core]
-    SW -->|Direct HTTPS| LASTFM[Last.fm API]
-    UI[React popup and settings] <--> SW
-    SITE[Static product site] -. separate .-> PAGES[GitHub Pages]
+    YT[YouTube and YouTube Music] --> PAGE[Playback and metadata]
+    PAGE --> EXT[Trackmark extension]
+    EXT <--> WASM[Rust and WebAssembly]
+    EXT <--> LOCAL[Local browser storage]
+    EXT --> LASTFM[Last.fm]
 ```
 
-The extension tracks observed playback, then sends qualifying scrobbles directly
-to Last.fm. There is no Trackmark account server, hosted database, or
-cross-device sync.
+Trackmark watches playback in desktop YouTube Music and verified music videos
+on YouTube. Qualifying plays go straight from the browser to Last.fm.
 
-## What's included
+## What it does
 
-| Feature | What it does |
-| --- | --- |
-| Playback-aware scrobbling | Counts listening time; ignores pauses, ads, and large seek jumps |
-| Timing control | Choose a 10–90% threshold, capped at four minutes |
-| Retry queue | Keeps failed scrobbles locally; retry or remove them in settings |
-| Last.fm account | Authorize one account in the current Chrome profile |
-| Rust/WASM core | Handles playback qualification and Last.fm request signing |
+- Counts real listening time; pauses, ads, and large seeks do not count.
+- Checks music metadata before scrobbling a YouTube video.
+- Shows playback and Last.fm status in the popup and on YouTube.
+- Keeps failed scrobbles in a local retry queue.
+- Can sync YouTube likes for verified music videos to Last.fm.
+- Keeps account details and settings in the current Chrome profile.
 
-This is a focused Last.fm extension, **not a full Web Scrobbler port**. It does
-not include other site connectors, cross-service account controls, or bulk
-metadata editing.
+Last.fm supplies artwork from its own catalog. Trackmark sends track metadata;
+it cannot upload cover art through Last.fm's scrobble API.
+
+## Install
+
+- [GitHub releases](https://github.com/kuberbassi/trackmark/releases)
+- Chrome Web Store listing will be linked here after it is approved.
+
+Chrome Web Store installs update through Chrome. GitHub ZIP installs must be
+updated manually.
+
+## Build and test
+
+See [BUILD.md](BUILD.md) for the short setup, test, and publishing steps.
+
+```powershell
+cd extension
+npm ci
+npm run check
+npm run test:core
+npm run test:youtube
+```
 
 ## Project map
 
-| Path | Purpose |
+| Path | What it contains |
 | --- | --- |
-| `extension/src/page.ts`, `content.ts`, `background.ts` | Player observation, message bridge, and extension logic |
-| `extension/core/` | Rust playback and signing core compiled to WebAssembly |
-| `extension/src/popup.tsx`, `options.tsx`, `ui.css` | React/Framer Motion extension UI |
-| `site/src/` | Animated static landing page, SEO, sitemap, and LLM references |
-| `.github/workflows/` | GitHub Pages deployment and tagged ZIP releases |
-| `BUILD.md` | Short build, test, and installation guide |
+| `extension/src/` | YouTube playback engine and extension UI |
+| `extension/core/` | Rust playback and signing logic |
+| `site/src/` | Static project website |
+| `.github/workflows/` | Website deployment and release builds |
+| `BUILD.md` | Build and upload instructions |
 
-Old hosted-app, Supabase, and Vercel source is not part of this project. The
-site is static and does not receive listening data.
+## Privacy
 
-## Build and privacy
-
-Start with [BUILD.md](BUILD.md). Chrome Web Store installs update through
-Chrome after publication. GitHub ZIP installs are manual and do not self-update.
-
-The Last.fm API shared secret is embedded in the client extension and can be
-inspected in its published files. Do not treat it as a private credential.
-
-## Links
-
-- [Project site](https://trackmark.kuberbassi.com/)
-- [GitHub releases](https://github.com/kuberbassi/trackmark/releases)
-- [Contact Kuber Bassi](mailto:me@kuberbassi.com)
-- [MIT license](LICENSE)
+Trackmark has no listening-data server. YouTube metadata is read to identify
+music; scrobbles are sent directly to Last.fm. Last.fm session data stays in
+Chrome storage. The extension's Last.fm application credentials are visible in
+any distributed package and must not be treated as private.

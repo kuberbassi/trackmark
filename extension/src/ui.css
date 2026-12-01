@@ -37,6 +37,9 @@ body {
 body.popup {
   width: 376px;
   min-height: 440px;
+  max-height: 600px;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 body.options {
@@ -299,6 +302,7 @@ h1 {
   color: var(--muted);
   font-size: 11px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .message {
@@ -307,7 +311,6 @@ h1 {
 
 .error-message {
   color: #b51e17;
-  overflow: hidden;
 }
 
 .hidden {

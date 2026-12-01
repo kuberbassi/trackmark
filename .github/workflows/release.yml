@@ -24,7 +24,7 @@ jobs:
       - run: cargo install wasm-pack --locked
       - run: npm ci
         working-directory: extension
-      - name: Verify tag and extension versions
+      - name: Verify release versions
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
@@ -37,8 +37,13 @@ jobs:
                 throw new Error(`${file} version ${actual} does not match tag v${expected}`);
               }
             }
+            const cargo = readFileSync("extension/core/Cargo.toml", "utf8");
+            const actual = cargo.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+            if (actual !== expected) {
+              throw new Error(`extension/core/Cargo.toml version ${actual} does not match tag v${expected}`);
+            }
           '
-      - name: Build signed extension package
+      - name: Build extension package
         working-directory: extension
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}

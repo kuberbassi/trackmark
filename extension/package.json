@@ -1,7 +1,7 @@
 {
   "name": "trackmark",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "build:wasm": "wasm-pack build core --target web --out-dir ../src/wasm --out-name scrobble_core --release",
@@ -9,7 +9,8 @@
     "package": "npm run build:wasm && node scripts/build.mjs --require-credentials",
     "build:site": "node scripts/build-site.mjs",
     "check": "npm run build:wasm && tsc --noEmit",
-    "test:core": "cargo test --manifest-path core/Cargo.toml"
+    "test:core": "cargo test --manifest-path core/Cargo.toml",
+    "test:youtube": "node scripts/test-youtube-metadata.mjs"
   },
   "devDependencies": {
     "@fontsource/barlow-condensed": "^5.2.6",

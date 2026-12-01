@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Trackmark",
-  "description": "Scrobble desktop YouTube Music playback to Last.fm, locally.",
-  "version": "0.1.0",
+  "description": "Scrobble YouTube Music and verified YouTube music videos to Last.fm.",
+  "version": "1.0.0",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icon16.png",
@@ -12,8 +12,12 @@
   "permissions": ["storage", "alarms"],
   "host_permissions": [
     "https://music.youtube.com/*",
+    "https://www.youtube.com/*",
     "https://ws.audioscrobbler.com/*"
   ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
   "background": {
     "service_worker": "background.js",
     "type": "module"
@@ -25,13 +29,19 @@
   "options_page": "options.html",
   "content_scripts": [
     {
-      "matches": ["https://music.youtube.com/*"],
+      "matches": [
+        "https://music.youtube.com/*",
+        "https://www.youtube.com/*"
+      ],
       "js": ["content.js"],
       "run_at": "document_idle",
       "world": "ISOLATED"
     },
     {
-      "matches": ["https://music.youtube.com/*"],
+      "matches": [
+        "https://music.youtube.com/*",
+        "https://www.youtube.com/*"
+      ],
       "js": ["page.js"],
       "run_at": "document_idle",
       "world": "MAIN"

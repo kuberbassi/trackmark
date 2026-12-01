@@ -91,9 +91,22 @@ function TrackmarkPopup() {
 
   const track = status?.currentTrack ?? null;
   const progress =
-    track?.thresholdSeconds === null || !track
+    !track || track.durationSeconds <= 0
       ? 0
-      : Math.min(100, (track.playedSeconds / track.thresholdSeconds) * 100);
+      : Math.min(
+          100,
+          (track.currentTimeSeconds / track.durationSeconds) * 100,
+        );
+  const musicSourceLabel =
+    track?.musicSource === 'youtube-category'
+      ? 'Music category'
+      : track?.musicSource === 'youtube-music'
+        ? 'Recognized by YouTube Music'
+        : track?.musicSource === 'topic-description'
+          ? 'Official music metadata'
+          : track?.musicSource === 'title-pattern'
+            ? 'Song title pattern'
+          : '';
   const queueLabel = !status || status.queueCount === 0
     ? 'Queue empty'
     : `${status.queueCount} scrobble${status.queueCount === 1 ? '' : 's'} queued`;
@@ -101,9 +114,25 @@ function TrackmarkPopup() {
     ? 'Idle'
     : track.isAd
       ? 'Advertisement'
-      : track.playing
-        ? 'Playing'
-        : 'Paused';
+      : track.musicEligibility === 'pending'
+        ? 'Checking music recognition'
+        : track.musicEligibility === 'unknown'
+          ? 'Music could not be verified'
+          : track.musicEligibility === 'blocked'
+            ? 'Not identified as music'
+            : track.scrobbleState === 'scrobbled'
+              ? 'Scrobbled to Last.fm'
+              : track.scrobbleState === 'ignored'
+                ? 'Ignored by Last.fm'
+                : track.scrobbleState === 'queued'
+                  ? 'Queued for Last.fm'
+                  : track.nowPlayingSent
+                    ? 'Now Playing on Last.fm'
+                    : !status?.enabled
+                      ? 'Auto scrobble paused'
+                    : track.playing
+                      ? 'Playing'
+                      : 'Paused';
   const authLabel = !status
     ? 'Checking Last.fm…'
     : connected
@@ -281,18 +310,19 @@ function TrackmarkPopup() {
               transition={springTransition}
             >
               <p className="track-title">
-                {track?.title || 'Waiting for YouTube Music'}
+                {track?.title || 'Waiting for music'}
               </p>
               <p className="track-artist">
-                {track?.artist || 'Open music.youtube.com and start a track.'}
+                {track?.artist ||
+                  'Play on YouTube Music or a verified music video on YouTube.'}
               </p>
             </motion.div>
           </AnimatePresence>
           <div className="progress-row">
             <span>{playbackState}</span>
             <span>
-              {track?.thresholdSeconds !== null && track
-                ? `${formatSeconds(track.playedSeconds)} / ${formatSeconds(track.thresholdSeconds)}`
+              {track && track.durationSeconds > 0
+                ? `${formatSeconds(track.currentTimeSeconds)} / ${formatSeconds(track.durationSeconds)}`
                 : track
                   ? 'Duration unavailable'
                   : ''}
@@ -309,6 +339,24 @@ function TrackmarkPopup() {
               }
             />
           </div>
+          {!!musicSourceLabel && (
+            <p className="small-note">{musicSourceLabel}</p>
+          )}
+          {track &&
+            track.musicEligibility === 'allowed' &&
+            track.scrobbleState === 'waiting' &&
+            !track.isAd &&
+            status?.enabled &&
+            (track.thresholdSeconds !== null ? (
+              <p className="small-note">
+                {formatSeconds(track.playedSeconds)} listened · scrobble after{' '}
+                {formatSeconds(track.thresholdSeconds)}
+              </p>
+            ) : track.durationSeconds > 0 ? (
+              <p className="small-note">
+                Track is under Last.fm's 30-second minimum.
+              </p>
+            ) : null)}
           <AnimatePresence initial={false}>
             {track?.isAd && (
               <motion.p

@@ -1,7 +1,9 @@
 [package]
 name = "scrobble-core"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
+description = "Playback accounting and Last.fm signing core for Trackmark"
+repository = "https://github.com/kuberbassi/trackmark"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

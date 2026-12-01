@@ -3,4 +3,6 @@ dist/
 src/wasm/
 .env
 .env.local
+.env.*
 core/target/
+trackmark.zip
