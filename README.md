@@ -41,8 +41,8 @@ it cannot upload cover art through Last.fm's scrobble API.
 
 ## Install
 
+- [Chrome Web Store](https://chromewebstore.google.com/detail/ejkdfdfnnnjfpcadkelcnobjnkcbepp?utm_source=item-share-cb)
 - [GitHub releases](https://github.com/kuberbassi/trackmark/releases)
-- Chrome Web Store listing will be linked here after it is approved.
 
 Chrome Web Store installs update through Chrome. GitHub ZIP installs must be
 updated manually.

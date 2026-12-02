@@ -7,6 +7,7 @@ Last.fm from a Chrome extension.
 
 - Website: https://trackmark.kuberbassi.com/
 - Privacy policy: https://trackmark.kuberbassi.com/privacy/
+- Chrome Web Store: https://chromewebstore.google.com/detail/ejkdfdfnnnjfpcadkelcnobjnkcbepp?utm_source=item-share-cb
 - Source: https://github.com/kuberbassi/trackmark
 - Releases: https://github.com/kuberbassi/trackmark/releases
 - Build guide: https://github.com/kuberbassi/trackmark/blob/main/BUILD.md

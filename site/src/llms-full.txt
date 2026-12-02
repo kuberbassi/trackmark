@@ -47,6 +47,7 @@ Privacy policy: https://trackmark.kuberbassi.com/privacy/
 ## Project links
 
 - Website: https://trackmark.kuberbassi.com/
+- Chrome Web Store: https://chromewebstore.google.com/detail/ejkdfdfnnnjfpcadkelcnobjnkcbepp?utm_source=item-share-cb
 - Repository: https://github.com/kuberbassi/trackmark
 - Releases: https://github.com/kuberbassi/trackmark/releases
 - Build guide: https://github.com/kuberbassi/trackmark/blob/main/BUILD.md

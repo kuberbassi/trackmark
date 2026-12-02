@@ -34,7 +34,8 @@ unpacked**. Reload the YouTube tab after reloading the extension.
    privacy disclosures, and distribution settings. Use the published
    [Trackmark privacy policy](https://trackmark.kuberbassi.com/privacy/) URL.
 4. Submit for review. After approval, copy the listing URL and update the
-   `chromeStoreUrl` value in `site/src/site.tsx`.
+   `chromeWebStoreUrl` value in `site/src/site.tsx` and install links in the
+   root and extension READMEs.
 
 Chrome handles updates for Store installs. No updater setting or server is
 needed.

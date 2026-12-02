@@ -34,9 +34,11 @@ image from the extension.
 
 ## Updates
 
-Chrome automatically updates installs from the Chrome Web Store. A GitHub ZIP
-loaded as an unpacked extension does not self-update; download the new package
-and reload it manually. There is no separate updater server or settings toggle.
+Install Trackmark from the
+[Chrome Web Store](https://chromewebstore.google.com/detail/ejkdfdfnnnjfpcadkelcnobjnkcbepp?utm_source=item-share-cb)
+for automatic updates. A GitHub ZIP loaded as an unpacked extension does not
+self-update; download the new package and reload it manually. There is no
+separate updater server or settings toggle.
 
 Last.fm application credentials are included in distributed extension files
 and are visible to users. Do not include a Last.fm account session key in a

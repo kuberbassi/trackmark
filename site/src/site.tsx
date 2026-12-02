@@ -1,17 +1,17 @@
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import {
-  AnimatePresence,
   MotionConfig,
   motion,
   useReducedMotion,
 } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './site.css';
 
 const githubUrl = 'https://github.com/kuberbassi/trackmark';
 const releaseUrl = 'https://github.com/kuberbassi/trackmark/releases';
+const chromeWebStoreUrl =
+  'https://chromewebstore.google.com/detail/ejkdfdfnnnjfpcadkelcnobjnkcbepp?utm_source=item-share-cb';
 const downloadUrl =
   'https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip';
 const tickerFeatures = [
@@ -97,28 +97,6 @@ function Reveal({
 
 function LandingPage() {
   const reduceMotion = useReducedMotion();
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimer = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (toastTimer.current !== null) {
-        window.clearTimeout(toastTimer.current);
-      }
-    },
-    [],
-  );
-
-  function showStoreComingSoon() {
-    setToastMessage('Chrome Web Store listing coming soon. GitHub ZIP is available now.');
-    if (toastTimer.current !== null) {
-      window.clearTimeout(toastTimer.current);
-    }
-    toastTimer.current = window.setTimeout(() => {
-      setToastMessage(null);
-      toastTimer.current = null;
-    }, 3600);
-  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -190,14 +168,14 @@ function LandingPage() {
               >
                 <a
                   className="button button-primary hero-button"
-                  href={downloadUrl}
+                  href={chromeWebStoreUrl}
                   target="_blank"
                   rel="noreferrer"
                 >
                   <ChromeIcon />
-                  Download for Chrome{' '}
+                  Install from Chrome Web Store{' '}
                   <span className="arrow-icon" aria-hidden="true">
-                    ↓
+                    ↗
                   </span>
                 </a>
                 <a
@@ -466,15 +444,17 @@ function LandingPage() {
             </Reveal>
             <div className="install-grid">
               <Reveal className="install-card install-card-store">
-                <span className="install-tag">COMING SOON</span>
+                <span className="install-tag">AVAILABLE NOW</span>
                 <h3>Chrome Web Store</h3>
                 <p>
-                  The official listing is being prepared. Check back soon.
+                  Install the official extension and receive updates
+                  automatically through Chrome.
                 </p>
-                <button
+                <a
                   className="store-button"
-                  type="button"
-                  onClick={showStoreComingSoon}
+                  href={chromeWebStoreUrl}
+                  target="_blank"
+                  rel="noreferrer"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -491,7 +471,7 @@ function LandingPage() {
                   <span className="arrow-icon" aria-hidden="true">
                     ↗
                   </span>
-                </button>
+                </a>
               </Reveal>
               <Reveal className="install-card">
                 <span className="install-tag">GITHUB RELEASE</span>
@@ -517,8 +497,8 @@ function LandingPage() {
               </Reveal>
             </div>
             <p className="install-note">
-              Choose the latest release to find the ZIP. Chrome updates Store
-              installs automatically after the Store listing is live.
+              Chrome updates Store installs automatically. GitHub ZIP installs
+              must be updated manually.
             </p>
           </section>
 
@@ -557,32 +537,6 @@ function LandingPage() {
             </Reveal>
           </section>
         </main>
-
-        <AnimatePresence>
-          {toastMessage && (
-            <motion.div
-              key="store-coming-soon"
-              className="site-toast"
-              role="status"
-              aria-live="polite"
-              initial={
-                reduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: 16, scale: 0.98 }
-              }
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={
-                reduceMotion
-                  ? { opacity: 0 }
-                  : { opacity: 0, y: 10, scale: 0.98 }
-              }
-              transition={{ duration: reduceMotion ? 0 : 0.2 }}
-            >
-              <span className="toast-mark" aria-hidden="true">✓</span>
-              {toastMessage}
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         <footer className="site-footer">
           <div className="footer-identity">

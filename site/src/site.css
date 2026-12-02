@@ -933,6 +933,7 @@ a:focus-visible {
   cursor: pointer;
   font-size: 13px;
   font-weight: 750;
+  text-decoration: none;
   transition:
     background 180ms ease,
     border-color 180ms ease,
@@ -966,38 +967,6 @@ a:focus-visible {
   color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
-}
-
-.site-toast {
-  position: fixed;
-  z-index: 50;
-  right: max(20px, env(safe-area-inset-right));
-  bottom: max(20px, env(safe-area-inset-bottom));
-  display: flex;
-  width: min(460px, calc(100vw - 40px));
-  align-items: center;
-  gap: 12px;
-  padding: 16px 19px;
-  border: 1px solid #ffffff2b;
-  border-radius: 14px;
-  background: var(--ink);
-  color: var(--paper);
-  box-shadow: 0 12px 36px #17161535;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.toast-mark {
-  display: grid;
-  width: 25px;
-  height: 25px;
-  flex: none;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--red);
-  color: white;
-  font-size: 13px;
-  font-weight: 800;
 }
 
 .final-cta {
