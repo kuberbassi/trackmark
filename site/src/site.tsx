@@ -19,12 +19,6 @@ const chromeWebStoreUrl =
   'https://chromewebstore.google.com/detail/ejkdfdfnnnjfpcadkelcnobjnkcbepp?utm_source=item-share-cb';
 const downloadUrl =
   'https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip';
-const tickerFeatures = [
-  'LOCAL BY DESIGN',
-  'PLAYBACK-AWARE',
-  'RUST + WEBASSEMBLY',
-  'LAST.FM ONLY',
-];
 const copyrightYear = new Date().getFullYear();
 const copyrightYears =
   copyrightYear <= 2026 ? '2026' : `2026-${String(copyrightYear).slice(-2)}`;
@@ -103,25 +97,21 @@ function Reveal({
 const qualificationSteps = [
   {
     number: '01',
-    label: 'PLAYER OBSERVER',
     title: 'Listen for real playback.',
     body: 'The browser observer follows the player position and state. Pauses, ads, and large seek jumps do not add listening time.',
   },
   {
     number: '02',
-    label: 'PLAYBACK QUALIFICATION',
     title: 'Earn the scrobble.',
     body: 'The Rust core counts observed listening against Last.fm’s threshold: 10–90% of the track, capped at four minutes. Tracks under 30 seconds are skipped.',
   },
   {
     number: '03',
-    label: 'MUSIC METADATA',
     title: 'Check that it is music.',
     body: 'YouTube Music uses its track metadata. Regular YouTube videos need music signals; the video title and channel name identify the track without guessing from a generic title.',
   },
   {
     number: '04',
-    label: 'LOCAL DELIVERY',
     title: 'Send, or keep it queued.',
     body: 'The extension signs and sends the scrobble directly to Last.fm. Temporary failures stay in Chrome storage and retry when the service is available.',
   },
@@ -147,7 +137,6 @@ function QualificationStep({
         {step.number}
       </span>
       <div>
-        <span className="qualification-label">{step.label}</span>
         <h3>{step.title}</h3>
         <p>{step.body}</p>
       </div>
@@ -175,7 +164,6 @@ function QualificationFlow() {
     >
       <div className="content-section qualification-inner">
         <div className="qualification-intro">
-          <span className="section-kicker">THE PLAYBACK QUALIFICATION ENGINE</span>
           <h2>
             A play has to
             <br />
@@ -185,9 +173,6 @@ function QualificationFlow() {
             Trackmark checks the listening, the music, and the delivery path
             before a play reaches your Last.fm history.
           </p>
-          <span className="qualification-scroll-hint">
-            <i aria-hidden="true" /> SCROLL TO FOLLOW A PLAY
-          </span>
         </div>
         <div className="qualification-timeline">
           <div className="qualification-rail" aria-hidden="true">
@@ -253,7 +238,7 @@ function LandingPage() {
         <nav className="site-nav" aria-label="Main navigation">
           <a className="site-brand" href="#top" aria-label="Trackmark home">
             <img src="./assets/trackmark.svg" alt="" />
-            <span>TRACKMARK</span>
+            <span>Trackmark</span>
           </a>
           <div className="site-nav-links">
             <a href="#why-trackmark">Features</a>
@@ -367,11 +352,10 @@ function LandingPage() {
                 <div className="art-brand">
                   <img src="./assets/trackmark.svg" alt="" />
                   <span>
-                    <strong>TRACKMARK</strong>
-                    <small>LAST.FM SCROBBLER</small>
+                    <strong>Trackmark</strong>
+                    <small>Last.fm scrobbler</small>
                   </span>
                 </div>
-                <span className="art-preview-tag">PREVIEW</span>
               </div>
               <div className="art-account-card">
                 <span className="art-connected-dot" />
@@ -389,7 +373,7 @@ function LandingPage() {
                   </svg>
                 </div>
                 <div className="art-track-copy">
-                  <span className="art-label">NOW PLAYING</span>
+                  <span className="art-label">Now playing</span>
                   <strong>Everyday Sounds</strong>
                   <span>Trackmark Sessions</span>
                 </div>
@@ -433,31 +417,9 @@ function LandingPage() {
             </motion.div>
           </section>
 
-          <section className="ticker" aria-label="Trackmark highlights">
-            <span className="sr-only">
-              Local by design. Playback-aware. Rust and WebAssembly. Last.fm only.
-            </span>
-            <div className="ticker-track" aria-hidden="true">
-              {[0, 1].map((copy) => (
-                <div className="ticker-group" key={copy}>
-                  {[0, 1].map((repeat) => (
-                    <span className="ticker-set" key={repeat}>
-                      {tickerFeatures.map((feature) => (
-                        <span className="ticker-pair" key={feature}>
-                          <span>{feature}</span>
-                          <i>✳</i>
-                        </span>
-                      ))}
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </section>
 
           <section id="why-trackmark" className="content-section feature-section">
             <Reveal className="section-intro">
-              <span className="section-kicker">SMALL TOOL. REAL LISTENING.</span>
               <h2>
                 Built for the way
                 <br />
@@ -470,7 +432,6 @@ function LandingPage() {
             </Reveal>
             <div className="feature-grid">
               <Reveal className="feature-card feature-card-red" delay={0.04}>
-                <span className="feature-number">01</span>
                 <svg
                   className="feature-symbol"
                   viewBox="0 0 48 48"
@@ -493,7 +454,6 @@ function LandingPage() {
                 </p>
               </Reveal>
               <Reveal className="feature-card" delay={0.1}>
-                <span className="feature-number">02</span>
                 <svg
                   className="feature-symbol"
                   viewBox="0 0 48 48"
@@ -514,7 +474,6 @@ function LandingPage() {
                 </p>
               </Reveal>
               <Reveal className="feature-card" delay={0.16}>
-                <span className="feature-number">03</span>
                 <svg
                   className="feature-symbol"
                   viewBox="0 0 48 48"
@@ -550,7 +509,6 @@ function LandingPage() {
           <section className="how-section">
             <div className="content-section how-inner">
               <Reveal className="section-intro">
-                <span className="section-kicker">GET STARTED IN THREE STEPS</span>
                 <h2>
                   Press play.
                   <br />
@@ -587,7 +545,6 @@ function LandingPage() {
 
           <section id="install" className="content-section install-section">
             <Reveal className="install-heading">
-              <span className="section-kicker">YOUR NEXT LISTEN STARTS HERE</span>
               <h2>
                 Pick your
                 <br />
@@ -596,7 +553,6 @@ function LandingPage() {
             </Reveal>
             <div className="install-grid">
               <Reveal className="install-card install-card-store">
-                <span className="install-tag">AVAILABLE NOW</span>
                 <h3>Chrome Web Store</h3>
                 <p>
                   Install the official extension and receive updates
@@ -637,7 +593,6 @@ function LandingPage() {
                 </motion.a>
               </Reveal>
               <Reveal className="install-card">
-                <span className="install-tag">GITHUB RELEASE</span>
                 <h3>Direct ZIP</h3>
                 <p>
                   Download the ZIP from a release, extract it, then load the
@@ -668,7 +623,6 @@ function LandingPage() {
           <section className="final-cta">
             <div className="final-cta-glow" aria-hidden="true" />
             <Reveal className="final-cta-content">
-              <span className="section-kicker">NO SERVER. NO SYNC. JUST MUSIC.</span>
               <h2>
                 Your music has
                 <br />
@@ -705,7 +659,7 @@ function LandingPage() {
           <div className="footer-identity">
             <a className="site-brand" href="#top">
               <img src="./assets/trackmark.svg" alt="" />
-              <span>TRACKMARK</span>
+              <span>Trackmark</span>
             </a>
             <span className="footer-copyright">
               © {copyrightYears}{' '}
