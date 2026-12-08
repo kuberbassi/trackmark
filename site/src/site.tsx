@@ -665,8 +665,7 @@ function LandingPage() {
               © {copyrightYears}{' '}
               <a href="https://kuberbassi.com" target="_blank" rel="noreferrer">
                 Kuber Bassi
-              </a>{' '}
-              · Trackmark
+              </a>
             </span>
           </div>
           <div className="footer-links">
