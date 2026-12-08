@@ -1095,10 +1095,10 @@ a:focus-visible {
   gap: 10px;
   margin-top: 16px;
   padding: 0 22px;
-  border: 1px solid var(--red);
+  border: 1px solid var(--red-dark);
   border-radius: 999px;
-  background: var(--red);
-  color: var(--panel);
+  background: var(--red-dark);
+  color: #fff;
   cursor: pointer;
   font-size: clamp(15px, 2vw, 19px);
   font-weight: 750;
@@ -1109,10 +1109,19 @@ a:focus-visible {
     transform 180ms ease;
 }
 
+.install-card a.store-button {
+  color: #fff;
+}
+
 .store-button:hover {
   transform: translateY(-2px);
-  border-color: var(--red-dark);
-  background: var(--red-dark);
+  border-color: #a71913;
+  background: #a71913;
+}
+
+.install-card a.store-button:hover,
+.install-card a.store-button:focus-visible {
+  color: #fff;
 }
 
 .store-button:focus-visible {
@@ -1299,7 +1308,7 @@ a:focus-visible {
 
   .install-note {
     grid-column: 1;
-    margin: -28px 0 0;
+    margin: 0;
   }
 }
 
@@ -1449,6 +1458,18 @@ a:focus-visible {
     margin-top: 22px;
   }
 
+  .install-card {
+    min-width: 0;
+    padding: 21px;
+  }
+
+  .install-card a.store-button {
+    min-height: 64px;
+    gap: 8px;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+
   .step-card {
     grid-template-columns: 38px 1fr;
     column-gap: 10px;
@@ -1471,6 +1492,19 @@ a:focus-visible {
   .footer-links {
     justify-content: flex-start;
     gap: 14px;
+  }
+}
+
+@media (max-width: 380px) {
+  .install-card a.store-button {
+    gap: 7px;
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
+  .install-card a.store-button svg {
+    width: 17px;
+    height: 17px;
   }
 }
 
