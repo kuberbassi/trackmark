@@ -23,6 +23,15 @@ html {
   background: var(--paper);
 }
 
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+html.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
 body {
   margin: 0;
   background: var(--paper);
@@ -47,6 +56,18 @@ a:focus-visible {
 
 .site-shell {
   overflow: hidden;
+}
+
+.page-scroll-progress {
+  position: fixed;
+  z-index: 30;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: var(--red);
+  transform-origin: 0 50%;
+  pointer-events: none;
 }
 
 .site-nav {
@@ -714,6 +735,152 @@ a:focus-visible {
   padding: 150px 0 138px;
 }
 
+.qualification-section {
+  overflow: clip;
+  padding: 142px 0 154px;
+  border-top: 1px solid #17161516;
+  background:
+    radial-gradient(ellipse at 8% 50%, #ed30280d 0%, transparent 36%),
+    var(--panel);
+}
+
+.qualification-inner {
+  display: grid;
+  grid-template-columns: 0.88fr 1.12fr;
+  align-items: start;
+  gap: clamp(44px, 8vw, 118px);
+}
+
+.qualification-intro {
+  position: sticky;
+  top: 138px;
+  padding-top: 12px;
+}
+
+.qualification-intro h2 {
+  margin: 20px 0 0;
+  font-family: var(--display);
+  font-size: clamp(58px, 7vw, 94px);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.83;
+  text-transform: uppercase;
+}
+
+.qualification-intro h2 em {
+  color: var(--red);
+  font-style: inherit;
+}
+
+.qualification-intro > p {
+  max-width: 390px;
+  margin: 22px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.qualification-scroll-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 34px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+
+.qualification-scroll-hint i {
+  width: 25px;
+  height: 1px;
+  background: var(--red);
+}
+
+.qualification-timeline {
+  position: relative;
+  padding-left: 35px;
+}
+
+.qualification-rail {
+  position: absolute;
+  top: 12px;
+  bottom: 16px;
+  left: 12px;
+  width: 1px;
+  overflow: hidden;
+  background: #17161521;
+  transform-origin: 50% 0;
+}
+
+.qualification-rail span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--red);
+  transform-origin: 50% 0;
+}
+
+.qualification-steps {
+  display: grid;
+  gap: 18px;
+}
+
+.qualification-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 174px;
+  align-content: start;
+  padding: 24px 25px 22px;
+  border: 1px solid #17161520;
+  border-radius: 16px;
+  background: #fffdf8e8;
+  will-change: transform, opacity;
+}
+
+.qualification-node {
+  position: absolute;
+  top: 25px;
+  left: -36px;
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border: 1px solid var(--red);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--red-dark);
+  font-size: 9px;
+  font-weight: 850;
+}
+
+.qualification-label {
+  color: var(--red-dark);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.14em;
+}
+
+.qualification-step h3 {
+  margin: 10px 0 0;
+  font-family: var(--display);
+  font-size: 28px;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.qualification-step p {
+  max-width: 480px;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+
 .section-intro {
   max-width: 610px;
 }
@@ -921,17 +1088,19 @@ a:focus-visible {
 
 .store-button {
   display: inline-flex;
-  min-height: 46px;
+  width: min(100%, 460px);
+  min-height: 72px;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   margin-top: 16px;
-  padding: 0 15px;
+  padding: 0 22px;
   border: 1px solid var(--red);
   border-radius: 999px;
   background: var(--red);
   color: var(--panel);
   cursor: pointer;
-  font-size: 13px;
+  font-size: clamp(15px, 2vw, 19px);
   font-weight: 750;
   text-decoration: none;
   transition:
@@ -1117,9 +1286,15 @@ a:focus-visible {
   }
 
   .how-inner,
-  .install-section {
+  .install-section,
+  .qualification-inner {
     grid-template-columns: 1fr;
     gap: 48px;
+  }
+
+  .qualification-intro {
+    position: static;
+    max-width: 600px;
   }
 
   .install-note {
@@ -1241,6 +1416,39 @@ a:focus-visible {
     gap: 36px;
   }
 
+  .qualification-section {
+    padding: 96px 0;
+  }
+
+  .qualification-inner {
+    gap: 36px;
+  }
+
+  .qualification-timeline {
+    padding-left: 30px;
+  }
+
+  .qualification-rail {
+    left: 10px;
+  }
+
+  .qualification-node {
+    left: -31px;
+  }
+
+  .qualification-step {
+    min-height: 0;
+    padding: 21px 19px;
+  }
+
+  .qualification-step h3 {
+    font-size: 25px;
+  }
+
+  .qualification-scroll-hint {
+    margin-top: 22px;
+  }
+
   .step-card {
     grid-template-columns: 38px 1fr;
     column-gap: 10px;
@@ -1305,5 +1513,16 @@ a:focus-visible {
 
   .ticker-pair i {
     margin: 0 8px;
+  }
+
+  .qualification-step {
+    will-change: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qualification-step {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

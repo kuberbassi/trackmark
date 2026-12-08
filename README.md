@@ -1,8 +1,8 @@
 <div align="center">
   <img src="extension/assets/trackmark.svg" width="88" height="88" alt="Trackmark">
   <h1>Trackmark</h1>
-  <p><strong>YouTube music, remembered on Last.fm.</strong></p>
-  <p>A small Chrome extension. No Trackmark account. No sync server.</p>
+  <p><strong>A playback-aware YouTube Music to Last.fm scrobbler.</strong></p>
+  <p>Music verification, a Rust/WebAssembly playback engine, and local retries. No Trackmark account or sync server.</p>
   <p>
     <a href="https://trackmark.kuberbassi.com/">Website</a>
     · <a href="https://github.com/kuberbassi/trackmark/releases">GitHub releases</a>
@@ -14,15 +14,63 @@
 
 ```mermaid
 flowchart LR
-    YT[YouTube and YouTube Music] --> PAGE[Playback and metadata]
-    PAGE --> EXT[Trackmark extension]
-    EXT <--> WASM[Rust and WebAssembly]
-    EXT <--> LOCAL[Local browser storage]
-    EXT --> LASTFM[Last.fm]
+    YT[YouTube Music or YouTube video] --> OBS[Browser player observer]
+    OBS --> META[TypeScript metadata validation]
+    OBS --> CORE[Rust and WebAssembly playback qualification]
+    META --> CORE
+    CORE --> SW[Extension service worker]
+    SW -->|send| LASTFM[Last.fm]
+    SW -->|temporary failure| QUEUE[Chrome local retry queue]
+    QUEUE -->|retry| SW
 ```
 
 Trackmark watches playback in desktop YouTube Music and verified music videos
-on YouTube. Qualifying plays go straight from the browser to Last.fm.
+on YouTube. The browser observer reads the player; TypeScript validates music
+metadata and prepares the scrobble. Rust/WebAssembly counts listening time and
+signs Last.fm API requests. The extension service worker sends qualifying plays
+directly from the browser to Last.fm. Retryable scrobbles stay in Chrome local
+storage; Trackmark has no listening-data server.
+
+## Playback qualification
+
+Trackmark counts observed listening time, not elapsed wall-clock time. A pause,
+an ad, or a large seek jump does not add listened time. Tracks shorter than 30
+seconds are skipped. The selected threshold can be set from 10% to 90% of the
+track and is capped at four minutes. A playback instance is scrobbled at most
+once; a completed replay creates a fresh instance and can qualify on its own.
+
+```mermaid
+flowchart TD
+    PLAY[Player reports active music] --> COUNT[Count observed listening]
+    COUNT --> INTERRUPT{Paused, ad, or large seek?}
+    INTERRUPT -->|Yes| COUNT
+    INTERRUPT -->|No| THRESHOLD{Track and listening threshold met?}
+    THRESHOLD -->|No| COUNT
+    THRESHOLD -->|Yes| VERIFY{Music metadata verified?}
+    VERIFY -->|No| SKIP[Skip the video]
+    VERIFY -->|Yes| SEND[Send one scrobble for this play]
+    SEND --> RESULT{Last.fm request succeeds?}
+    RESULT -->|Yes| DONE[Update playback status]
+    RESULT -->|Temporary failure| QUEUE[Keep it in local retry queue]
+    QUEUE -->|Retry on next five-minute alarm| SEND
+```
+
+## Metadata validation
+
+YouTube Music exposes its track metadata directly. On regular YouTube, Trackmark
+checks music signals such as the video category, YouTube Music recognition,
+official Topic descriptions, chapters, and filtered title patterns. For an
+accepted video it uses the video title and channel name rather than trying to
+guess an artist by splitting a generic title. Unknown videos are skipped;
+recognition is best-effort and does not guarantee every upload is music.
+
+## Retry reliability
+
+The extension stores a qualifying scrobble in Chrome local storage and tries
+Last.fm immediately. Temporary network or service failures leave it queued for
+retry; the queue is checked again on a five-minute alarm. Confirmed submissions
+are removed. Permanent Last.fm rejection responses are removed instead of being
+retried. The queue and account session remain in the current Chrome profile.
 
 ## What it does
 

@@ -2,9 +2,14 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import {
   MotionConfig,
   motion,
+  useScroll,
+  useSpring,
+  useTransform,
   useReducedMotion,
 } from 'framer-motion';
-import type { ReactNode } from 'react';
+import Lenis from 'lenis';
+import { useEffect, useRef } from 'react';
+import type { MotionValue, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './site.css';
 
@@ -95,12 +100,156 @@ function Reveal({
   );
 }
 
+const qualificationSteps = [
+  {
+    number: '01',
+    label: 'PLAYER OBSERVER',
+    title: 'Listen for real playback.',
+    body: 'The browser observer follows the player position and state. Pauses, ads, and large seek jumps do not add listening time.',
+  },
+  {
+    number: '02',
+    label: 'PLAYBACK QUALIFICATION',
+    title: 'Earn the scrobble.',
+    body: 'The Rust core counts observed listening against Last.fm’s threshold: 10–90% of the track, capped at four minutes. Tracks under 30 seconds are skipped.',
+  },
+  {
+    number: '03',
+    label: 'MUSIC METADATA',
+    title: 'Check that it is music.',
+    body: 'YouTube Music uses its track metadata. Regular YouTube videos need music signals; the video title and channel name identify the track without guessing from a generic title.',
+  },
+  {
+    number: '04',
+    label: 'LOCAL DELIVERY',
+    title: 'Send, or keep it queued.',
+    body: 'The extension signs and sends the scrobble directly to Last.fm. Temporary failures stay in Chrome storage and retry when the service is available.',
+  },
+];
+
+function QualificationStep({
+  step,
+  index,
+  progress,
+}: {
+  step: (typeof qualificationSteps)[number];
+  index: number;
+  progress: MotionValue<number>;
+}) {
+  const start = index / qualificationSteps.length;
+  const end = (index + 0.78) / qualificationSteps.length;
+  const opacity = useTransform(progress, [start, end], [0.48, 1]);
+  const x = useTransform(progress, [start, end], [16, 0]);
+
+  return (
+    <motion.article className="qualification-step" style={{ opacity, x }}>
+      <span className="qualification-node" aria-hidden="true">
+        {step.number}
+      </span>
+      <div>
+        <span className="qualification-label">{step.label}</span>
+        <h3>{step.title}</h3>
+        <p>{step.body}</p>
+      </div>
+    </motion.article>
+  );
+}
+
+function QualificationFlow() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start 0.75', 'end 0.7'],
+  });
+  const progress = useSpring(scrollYProgress, {
+    stiffness: 90,
+    damping: 24,
+    mass: 0.2,
+  });
+
+  return (
+    <section
+      id="how-it-works"
+      className="qualification-section"
+      ref={sectionRef}
+    >
+      <div className="content-section qualification-inner">
+        <div className="qualification-intro">
+          <span className="section-kicker">THE PLAYBACK QUALIFICATION ENGINE</span>
+          <h2>
+            A play has to
+            <br />
+            <em>earn its place.</em>
+          </h2>
+          <p>
+            Trackmark checks the listening, the music, and the delivery path
+            before a play reaches your Last.fm history.
+          </p>
+          <span className="qualification-scroll-hint">
+            <i aria-hidden="true" /> SCROLL TO FOLLOW A PLAY
+          </span>
+        </div>
+        <div className="qualification-timeline">
+          <div className="qualification-rail" aria-hidden="true">
+            <motion.span style={{ scaleY: progress }} />
+          </div>
+          <div className="qualification-steps">
+            {qualificationSteps.map((step, index) => (
+              <QualificationStep
+                key={step.number}
+                step={step}
+                index={index}
+                progress={progress}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function LandingPage() {
   const reduceMotion = useReducedMotion();
+  const heroRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const lenis = new Lenis({ duration: 1.05, smoothWheel: true, anchors: true });
+    let frame = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      frame = window.requestAnimationFrame(raf);
+    };
+    frame = window.requestAnimationFrame(raf);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      lenis.destroy();
+    };
+  }, []);
+
+  const { scrollYProgress } = useScroll();
+  const pageProgress = useSpring(scrollYProgress, {
+    stiffness: 120,
+    damping: 30,
+    mass: 0.12,
+  });
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroArtY = useTransform(heroProgress, [0, 1], [0, 38]);
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="site-shell">
+        <motion.div
+          className="page-scroll-progress"
+          style={{ scaleX: pageProgress }}
+          aria-hidden="true"
+        />
         <nav className="site-nav" aria-label="Main navigation">
           <a className="site-brand" href="#top" aria-label="Trackmark home">
             <img src="./assets/trackmark.svg" alt="" />
@@ -108,7 +257,7 @@ function LandingPage() {
           </a>
           <div className="site-nav-links">
             <a href="#why-trackmark">Features</a>
-            <a href="#how-it-works">How it works</a>
+          <a href="#how-it-works">The process</a>
             <a href="#install">Install</a>
           </div>
           <a
@@ -123,7 +272,7 @@ function LandingPage() {
         </nav>
 
         <main id="top">
-          <section className="hero-section">
+          <section className="hero-section" ref={heroRef}>
             <div className="hero-glow" aria-hidden="true" />
             <div className="orbit orbit-one" aria-hidden="true" />
             <div className="orbit orbit-two" aria-hidden="true" />
@@ -203,6 +352,7 @@ function LandingPage() {
 
             <motion.div
               className="hero-art"
+              style={{ y: heroArtY }}
               role="img"
               aria-label="Illustrative Trackmark extension preview with a connected Last.fm account, sample track, and auto-scrobble setting"
               initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 16 }}
@@ -395,10 +545,12 @@ function LandingPage() {
             </div>
           </section>
 
-          <section id="how-it-works" className="how-section">
+          <QualificationFlow />
+
+          <section className="how-section">
             <div className="content-section how-inner">
               <Reveal className="section-intro">
-                <span className="section-kicker">THREE STEPS. THAT'S IT.</span>
+                <span className="section-kicker">GET STARTED IN THREE STEPS</span>
                 <h2>
                   Press play.
                   <br />
@@ -415,12 +567,12 @@ function LandingPage() {
                   {
                     number: '02',
                     title: 'Play music on YouTube',
-                    body: 'Category, YouTube Music, Topic metadata, and song-title signals verify music. Unknown videos are skipped.',
+                    body: 'YouTube Music track data is read directly. Regular YouTube videos need music signals before they are accepted.',
                   },
                   {
                     number: '03',
                     title: 'Keep your history',
-                    body: 'Qualifying tracks go straight to Last.fm. If the network drops, they queue for retry.',
+                    body: 'Qualifying tracks go straight to Last.fm. If a request fails temporarily, it waits in your local retry queue.',
                   },
                 ].map((step, index) => (
                   <Reveal key={step.number} className="step-card" delay={index * 0.08}>
@@ -450,11 +602,13 @@ function LandingPage() {
                   Install the official extension and receive updates
                   automatically through Chrome.
                 </p>
-                <a
+                <motion.a
                   className="store-button"
                   href={chromeWebStoreUrl}
                   target="_blank"
                   rel="noreferrer"
+                  whileHover={reduceMotion ? undefined : { scale: 1.025, y: -2 }}
+                  whileTap={reduceMotion ? undefined : { scale: 0.985 }}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
@@ -468,10 +622,19 @@ function LandingPage() {
                   </svg>
                     <ChromeIcon />
                   Chrome Web Store
-                  <span className="arrow-icon" aria-hidden="true">
+                  <motion.span
+                    className="arrow-icon"
+                    aria-hidden="true"
+                    animate={reduceMotion ? undefined : { x: [0, 3, 0] }}
+                    transition={
+                      reduceMotion
+                        ? undefined
+                        : { duration: 1.4, repeat: Infinity, ease: 'easeInOut' }
+                    }
+                  >
                     ↗
-                  </span>
-                </a>
+                  </motion.span>
+                </motion.a>
               </Reveal>
               <Reveal className="install-card">
                 <span className="install-tag">GITHUB RELEASE</span>
