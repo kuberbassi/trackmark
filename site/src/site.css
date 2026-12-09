@@ -1483,16 +1483,18 @@ a:focus-visible {
 
   .site-footer {
     flex-wrap: wrap;
-    justify-content: flex-start;
+    justify-content: center;
     padding: 22px;
+    text-align: center;
   }
 
   .footer-identity {
     width: 100%;
+    justify-items: center;
   }
 
   .footer-links {
-    justify-content: flex-start;
+    justify-content: center;
     gap: 14px;
   }
 }
