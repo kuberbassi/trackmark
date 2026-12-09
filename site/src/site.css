@@ -1250,6 +1250,7 @@ a:focus-visible {
 .footer-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: 20px;
   font-size: 12px;
@@ -1263,9 +1264,15 @@ a:focus-visible {
 }
 
 .footer-icon {
-  width: 18px;
-  height: 18px;
+  width: 24px;
+  height: 24px;
   flex: none;
+}
+
+.footer-links .footer-icon-link {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
 }
 
 @media (max-width: 900px) {

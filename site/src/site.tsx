@@ -678,9 +678,9 @@ function LandingPage() {
             </span>
           </div>
           <div className="footer-links">
-            <a href={githubUrl} target="_blank" rel="noreferrer"><PhosphorGitHub /> View on GitHub</a>
             <a href="./privacy/">Privacy</a>
-            <a href="mailto:me@kuberbassi.com"><PhosphorMail /> me@kuberbassi.com</a>
+            <a className="footer-icon-link" href={githubUrl} target="_blank" rel="noreferrer" aria-label="View on GitHub"><PhosphorGitHub /></a>
+            <a className="footer-icon-link" href="mailto:me@kuberbassi.com" aria-label="Email me@kuberbassi.com"><PhosphorMail /></a>
           </div>
         </footer>
       </div>
