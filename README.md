@@ -31,13 +31,17 @@ signs Last.fm API requests. The extension service worker sends qualifying plays
 directly from the browser to Last.fm. Retryable scrobbles stay in Chrome local
 storage; Trackmark has no listening-data server.
 
+## Browser and WebAssembly boundary
+
+The page observer reads player snapshots; the content script passes them to the service worker. TypeScript handles source and music eligibility, track identity, playback instances, Chrome storage, and Last.fm HTTP requests. The Rust/WebAssembly module calculates valid playback increments and thresholds, checks eligibility, and signs API parameters. The service worker persists current playback in Chrome session storage and the retry queue and settings in local storage. It sends the request to Last.fm; WebAssembly does not access the player or network directly.
+
 ## Playback qualification
 
 Trackmark counts observed listening time, not elapsed wall-clock time. A pause,
-an ad, or a large seek jump does not add listened time. Tracks shorter than 30
-seconds are skipped. The selected threshold can be set from 10% to 90% of the
-track and is capped at four minutes. A playback instance is scrobbled at most
-once; a completed replay creates a fresh instance and can qualify on its own.
+an ad, or a large seek jump does not add listened time. Tracks of 30 seconds or less are skipped. The selected threshold can be set from 10% to 90% of the
+track and is capped at four minutes. A playback instance is queued at most once; a completed replay creates a fresh instance and can qualify on its own. For example, a three-minute track at the default 50% setting needs 90 seconds of observed playback.
+
+The Rust function compares the change in player position with elapsed observation time and playback rate. It rejects samples with pauses, ads, seeking, backwards movement, implausible jumps, or observation gaps over 90 seconds; it adds valid media-time progress to the play's total. This is an observation-based approximation, not a reconstruction of activity while the browser was not observing playback.
 
 ```mermaid
 flowchart TD
@@ -66,11 +70,10 @@ recognition is best-effort and does not guarantee every upload is music.
 
 ## Retry reliability
 
-The extension stores a qualifying scrobble in Chrome local storage and tries
-Last.fm immediately. Temporary network or service failures leave it queued for
+The service worker stores a qualifying scrobble in `chrome.storage.local` before trying Last.fm immediately. Each playback instance has an ID so the same instance is not enqueued twice. Temporary network or service failures leave it queued for
 retry; the queue is checked again on a five-minute alarm. Confirmed submissions
 are removed. Permanent Last.fm rejection responses are removed instead of being
-retried. The queue and account session remain in the current Chrome profile.
+retried. The queue holds up to 1,000 entries and processes up to 50 per pass. If authorization expires, the queue is kept until the user reconnects. The queue and account session remain in the current Chrome profile; clearing extension storage removes them. Delivery still depends on Last.fm and the browser.
 
 ## What it does
 

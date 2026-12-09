@@ -26,9 +26,10 @@ receive playback data.
 ## Scrobble rules
 
 Trackmark counts observed playback, not wall-clock time. Pauses, ads, and large
-seek jumps do not count. Tracks shorter than Last.fm's 30-second minimum are
-skipped. The selected 10–90% threshold is capped at four minutes of listening.
-Unknown YouTube videos are skipped rather than guessed.
+seek jumps do not count. Tracks of 30 seconds or less are skipped. The selected 10–90% threshold is capped at four minutes of listening.
+Unknown YouTube videos are skipped rather than guessed. A completed replay has a new playback instance and can qualify again.
+
+The local retry queue holds up to 1,000 entries and is checked on a five-minute alarm. Temporary failures retain entries; confirmed or permanently rejected entries are removed. If authorization expires, reconnect to submit the retained queue.
 
 ## Artwork
 

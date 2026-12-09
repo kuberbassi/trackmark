@@ -112,7 +112,7 @@ const qualificationSteps = [
   {
     number: '02',
     title: 'Earn the scrobble.',
-    body: 'The Rust core counts observed listening against Last.fm’s threshold: 10–90% of the track, capped at four minutes. Tracks under 30 seconds are skipped.',
+    body: 'The Rust core counts observed playback against your 10–90% setting, capped at four minutes. Tracks of 30 seconds or less are skipped.',
   },
   {
     number: '03',
@@ -122,7 +122,7 @@ const qualificationSteps = [
   {
     number: '04',
     title: 'Send, or keep it queued.',
-    body: 'The extension signs and sends the scrobble directly to Last.fm. Temporary failures stay in Chrome storage and retry when the service is available.',
+    body: 'The extension signs and sends the scrobble directly to Last.fm. Temporary failures stay in Chrome storage and are retried on a five-minute alarm. Reconnect if your Last.fm session expires.',
   },
 ];
 
@@ -478,8 +478,7 @@ function LandingPage() {
                 </svg>
                 <h3>Rust core. Browser speed.</h3>
                 <p>
-                  The listening rules and request signing run in a compact
-                  WebAssembly core inside the extension.
+                  The Rust/WebAssembly core counts listening and signs requests. The browser extension observes playback, stores the queue, and talks to Last.fm.
                 </p>
               </Reveal>
               <Reveal className="feature-card" delay={0.16}>
