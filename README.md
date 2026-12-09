@@ -128,3 +128,6 @@ Chrome storage. The extension's Last.fm application credentials are visible in
 any distributed package and must not be treated as private.
 
 See the [Trackmark privacy policy](https://trackmark.kuberbassi.com/privacy/).
+
+
+Copyright © 2026 Kuber Bassi. Original project source code is licensed under the [GNU General Public License v3.0 only](LICENSE). Third-party components and assets retain their own licenses and notices.
