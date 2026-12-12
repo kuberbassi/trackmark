@@ -27,6 +27,13 @@
     <link rel="icon" type="image/svg+xml" href="../assets/trackmark.svg">
     <title>Privacy Policy | Trackmark</title>
     <style>
+      @view-transition { navigation: auto; }
+      @media (prefers-reduced-motion: no-preference) {
+        ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 220ms; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+      }
       @font-face {
         font-family: "Barlow Condensed";
         font-style: italic;

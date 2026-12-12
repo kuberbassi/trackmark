@@ -590,17 +590,7 @@ function LandingPage() {
                   whileHover={reduceMotion ? undefined : { scale: 1.025, y: -2 }}
                   whileTap={reduceMotion ? undefined : { scale: 0.985 }}
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path
-                      d="M4 9h16v11H4zM3 9l2-5h14l2 5M8 9v3m8-3v3M9 20v-6h6v6"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                    <ChromeIcon />
+                  <ChromeIcon />
                   Chrome Web Store
                   <motion.span
                     className="arrow-icon"
