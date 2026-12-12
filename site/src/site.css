@@ -108,9 +108,11 @@ a:focus-visible {
   width: 190px;
   min-height: 56px;
   padding: 0 18px;
-  border: 1px solid #17161520;
+  border: 1px solid #ffffff1c;
   border-radius: 0 0 22px 22px;
-  box-shadow: 0 8px 24px #1716151a;
+  background: radial-gradient(circle at 50% 0%, #ed30283d 0%, transparent 68%), var(--ink);
+  color: var(--paper);
+  box-shadow: 0 8px 24px #17161530;
 }
 
 .site-nav-links, .nav-cta { transition: opacity 200ms ease, visibility 200ms ease; }
