@@ -116,6 +116,20 @@ a:focus-visible {
   transition: color 160ms ease;
 }
 
+.site-nav-links a {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.site-nav-links a:hover,
+.site-nav-links a[aria-current="location"] {
+  color: var(--ink);
+  background: #1716150d;
+  border-color: #17161512;
+}
+
 .site-nav-links a:hover,
 .site-footer a:hover {
   color: var(--red-dark);

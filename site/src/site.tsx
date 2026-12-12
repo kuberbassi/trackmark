@@ -8,7 +8,7 @@ import {
   useReducedMotion,
 } from 'framer-motion';
 import Lenis from 'lenis';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { MotionValue, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './site.css';
@@ -206,6 +206,22 @@ function QualificationFlow() {
 function LandingPage() {
   const reduceMotion = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
+  const [activeSection, setActiveSection] = useState('');
+
+  useEffect(() => {
+    const update = () => {
+      const threshold = window.innerHeight * 0.35;
+      const sections = ['why-trackmark', 'how-it-works', 'install'];
+      const active = sections.filter((id) => {
+        const element = document.getElementById(id);
+        return element && element.getBoundingClientRect().top <= threshold;
+      }).pop();
+      setActiveSection(active || '');
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -250,9 +266,9 @@ function LandingPage() {
             <span>Trackmark</span>
           </a>
           <div className="site-nav-links">
-            <a href="#why-trackmark">Features</a>
-          <a href="#how-it-works">The process</a>
-            <a href="#install">Install</a>
+            <a href="#why-trackmark" aria-current={activeSection === 'why-trackmark' ? 'location' : undefined}>Features</a>
+            <a href="#how-it-works" aria-current={activeSection === 'how-it-works' ? 'location' : undefined}>The process</a>
+            <a href="#install" aria-current={activeSection === 'install' ? 'location' : undefined}>Install</a>
           </div>
           <a
             className="nav-cta"
