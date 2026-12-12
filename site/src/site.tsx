@@ -9,7 +9,8 @@ import {
 } from 'framer-motion';
 import Lenis from 'lenis';
 import { useEffect, useRef, useState } from 'react';
-import type { MotionValue, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import type { MotionValue } from 'framer-motion';
 import { createRoot } from 'react-dom/client';
 import './site.css';
 
@@ -206,18 +207,10 @@ function QualificationFlow() {
 function LandingPage() {
   const reduceMotion = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
-  const [activeSection, setActiveSection] = useState('');
+  const [compactHeader, setCompactHeader] = useState(false);
 
   useEffect(() => {
-    const update = () => {
-      const threshold = window.innerHeight * 0.35;
-      const sections = ['why-trackmark', 'how-it-works', 'install'];
-      const active = sections.filter((id) => {
-        const element = document.getElementById(id);
-        return element && element.getBoundingClientRect().top <= threshold;
-      }).pop();
-      setActiveSection(active || '');
-    };
+    const update = () => setCompactHeader((current) => current ? window.scrollY > 24 : window.scrollY > 80);
     update();
     window.addEventListener('scroll', update, { passive: true });
     return () => window.removeEventListener('scroll', update);
@@ -260,18 +253,20 @@ function LandingPage() {
           style={{ scaleX: pageProgress }}
           aria-hidden="true"
         />
-        <nav className="site-nav" aria-label="Main navigation">
+        <div className="site-nav-slot"><nav className={`site-nav${compactHeader ? ' is-compact' : ''}`} aria-label="Main navigation">
           <a className="site-brand" href="#top" aria-label="Trackmark home">
             <img src="./assets/trackmark.svg" alt="" />
             <span>Trackmark</span>
           </a>
-          <div className="site-nav-links">
-            <a href="#why-trackmark" aria-current={activeSection === 'why-trackmark' ? 'location' : undefined}>Features</a>
-            <a href="#how-it-works" aria-current={activeSection === 'how-it-works' ? 'location' : undefined}>The process</a>
-            <a href="#install" aria-current={activeSection === 'install' ? 'location' : undefined}>Install</a>
+          <div className="site-nav-links" aria-hidden={compactHeader} inert={compactHeader}>
+            <a href="#why-trackmark">Features</a>
+            <a href="#how-it-works">The process</a>
+            <a href="#install">Install</a>
           </div>
           <a
             className="nav-cta"
+            tabIndex={compactHeader ? -1 : undefined}
+            aria-hidden={compactHeader}
             href={githubUrl}
             target="_blank"
             rel="noreferrer"
@@ -279,7 +274,7 @@ function LandingPage() {
             <GitHubIcon />
             GitHub <span className="arrow-icon" aria-hidden="true">↗</span>
           </a>
-        </nav>
+        </nav></div>
 
         <main id="top">
           <section className="hero-section" ref={heroRef}>
