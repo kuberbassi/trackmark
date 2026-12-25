@@ -1,15 +1,61 @@
-name: Build extension release
+﻿name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "site/**"
+      - "store-assets/**"
+      - ".github/release-notes/**"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump
+        type: choice
+        default: patch
+        options: [patch, minor, major]
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  release:
+  prepare:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (!contains(github.event.head_commit.message, '[skip ci]') &&
+       !contains(github.event.head_commit.message, 'chore(release)'))
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      skip: ${{ steps.v.outputs.skip }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: v
+        env:
+          BUMP: ${{ inputs.bump || 'patch' }}
+        run: |
+          version=$(node scripts/release/next-version.mjs "$BUMP")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          skip=false
+          if git describe --exact-match --tags HEAD >/dev/null 2>&1; then skip=true; fi
+          echo "skip=$skip" >> "$GITHUB_OUTPUT"
+
+  build-extension:
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,39 +67,68 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - run: cargo install wasm-pack --locked
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - name: Stamp version
+        run: node scripts/release/set-version.mjs "${{ needs.prepare.outputs.version }}"
       - run: npm ci
         working-directory: extension
-      - name: Verify release versions
-        env:
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-            const expected = process.env.RELEASE_TAG.replace(/^v/, "");
-            for (const file of ["extension/manifest.json", "extension/package.json"]) {
-              const actual = JSON.parse(readFileSync(file, "utf8")).version;
-              if (actual !== expected) {
-                throw new Error(`${file} version ${actual} does not match tag v${expected}`);
-              }
-            }
-            const cargo = readFileSync("extension/core/Cargo.toml", "utf8");
-            const actual = cargo.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
-            if (actual !== expected) {
-              throw new Error(`extension/core/Cargo.toml version ${actual} does not match tag v${expected}`);
-            }
-          '
       - name: Build extension package
         working-directory: extension
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
-        run: |
-          npm run package
-          cd dist
-          zip -qr ../trackmark.zip *
-          unzip -Z1 ../trackmark.zip | grep -qx "manifest.json"
-      - name: Create GitHub Release
+        run: npm run package
+      - name: Zip (Chrome and Edge)
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" extension/trackmark.zip --verify-tag --generate-notes
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          mkdir -p out
+          grep -q "\"version\": \"$VERSION\"" extension/dist/manifest.json
+          # Edge accepts the Chromium MV3 package unchanged; same contents, separate named file.
+          (cd extension/dist && zip -qr "../../out/Trackmark-$VERSION-chrome-extension.zip" .)
+          cp "out/Trackmark-$VERSION-chrome-extension.zip" "out/Trackmark-$VERSION-edge-extension.zip"
+          unzip -Z1 "out/Trackmark-$VERSION-chrome-extension.zip" | grep -qx manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: out/*.zip
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, build-extension]
+    if: needs.prepare.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Checksums
+        working-directory: artifacts
+        run: sha256sum *.zip > checksums-sha256.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Trackmark ${{ needs.prepare.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          files: |
+            artifacts/*.zip
+            artifacts/checksums-sha256.txt
+      - name: Commit stamped versions
+        run: |
+          node scripts/release/set-version.mjs "${{ needs.prepare.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A extension
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore(release): ${{ needs.prepare.outputs.tag }} [skip ci]"
+          git push origin HEAD:main

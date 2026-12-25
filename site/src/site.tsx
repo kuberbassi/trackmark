@@ -15,11 +15,24 @@ import { createRoot } from 'react-dom/client';
 import './site.css';
 
 const githubUrl = 'https://github.com/kuberbassi/trackmark';
+const releaseRepo = 'kuberbassi/trackmark';
 const releaseUrl = 'https://github.com/kuberbassi/trackmark/releases';
+const latestReleaseUrl = 'https://github.com/kuberbassi/trackmark/releases/latest';
 const chromeWebStoreUrl =
   'https://chromewebstore.google.com/detail/ejkdfdfnnnjfpcadkelcnobjnkcbepp?utm_source=item-share-cb';
-const downloadUrl =
-  'https://github.com/kuberbassi/trackmark/releases/latest/download/trackmark.zip';
+
+function trustedReleaseAssetUrl(asset: { browser_download_url?: string }): string {
+  if (typeof asset.browser_download_url !== 'string') return '';
+  try {
+    const url = new URL(asset.browser_download_url);
+    return url.origin === 'https://github.com' &&
+      url.pathname.startsWith(`/${releaseRepo}/releases/download/`)
+      ? url.href
+      : '';
+  } catch {
+    return '';
+  }
+}
 const copyrightYear = new Date().getFullYear();
 const copyrightYears =
   copyrightYear <= 2026 ? '2026' : `2026-${String(copyrightYear).slice(-2)}`;
@@ -208,6 +221,36 @@ function LandingPage() {
   const reduceMotion = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
   const [compactHeader, setCompactHeader] = useState(false);
+  const [downloadUrl, setDownloadUrl] = useState(latestReleaseUrl);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`https://api.github.com/repos/${releaseRepo}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json' },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data || !Array.isArray(data.assets)) return;
+        const patterns = [/-chrome-extension\.zip$/i, /-edge-extension\.zip$/i, /^trackmark\.zip$/i];
+        for (const pattern of patterns) {
+          const match = data.assets.find(
+            (a: { name?: string; browser_download_url?: string }) =>
+              pattern.test(a.name || '') && trustedReleaseAssetUrl(a)
+          );
+          if (match) {
+            setDownloadUrl(trustedReleaseAssetUrl(match));
+            return;
+          }
+        }
+        if (typeof data.html_url === 'string' && data.html_url.startsWith(`${releaseUrl}/`)) {
+          setDownloadUrl(data.html_url);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const update = () => setCompactHeader((current) => current ? window.scrollY > 24 : window.scrollY > 80);
