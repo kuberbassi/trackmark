@@ -1,7 +1,7 @@
 {
   "name": "trackmark",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "scripts": {
     "build:wasm": "wasm-pack build core --target web --out-dir ../src/wasm --out-name scrobble_core --release",
