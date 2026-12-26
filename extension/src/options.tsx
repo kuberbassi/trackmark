@@ -588,6 +588,12 @@ function OptionsApp() {
               {status?.lastMessage ??
                 'Your settings and queue remain in this browser.'}
             </p>
+            <p className="settings-footnote" style={{ marginTop: 8, opacity: 0.85 }}>
+              Built by <strong>Kuber Bassi</strong> ·{' '}
+              <a href="https://github.com/kuberbassi/trackmark" target="_blank" rel="noreferrer">GitHub</a> ·{' '}
+              <a href="https://kuberbassi.com" target="_blank" rel="noreferrer">kuberbassi.com</a> ·{' '}
+              <a href="mailto:me@kuberbassi.com">me@kuberbassi.com</a>
+            </p>
           </div>
         </div>
       </motion.main>
