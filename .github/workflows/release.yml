@@ -2,7 +2,7 @@ name: Release
 
 on:
   push:
-    branches: [main]
+    branches: [release]
     paths-ignore:
       - "docs/**"
       - "**/*.md"
@@ -113,7 +113,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -145,10 +145,13 @@ jobs:
           generate_release_notes: true
           files: artifacts/*
       - name: Commit stamped versions
+        if: github.ref == 'refs/heads/release'
         run: |
-          node scripts/release/set-version.mjs "${{ needs.prepare.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          node scripts/release/set-version.mjs "${{ needs.prepare.outputs.version }}"
           git add -A extension
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "chore(release): ${{ needs.prepare.outputs.tag }} [skip ci]"
