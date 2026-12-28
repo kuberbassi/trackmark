@@ -71,7 +71,7 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: core
+          workspaces: extension/core
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-pack

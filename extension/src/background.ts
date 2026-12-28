@@ -739,10 +739,33 @@ async function getQueueSnapshot(): Promise<QueueSnapshot> {
   };
 }
 
+function requireExtensionPageSender(
+  sender: chrome.runtime.MessageSender,
+): void {
+  const extensionOrigin = chrome.runtime.getURL('');
+  if (
+    sender.id !== chrome.runtime.id ||
+    typeof sender.url !== 'string' ||
+    !sender.url.startsWith(extensionOrigin)
+  ) {
+    throw new Error('This action is only allowed from Trackmark extension pages.');
+  }
+}
+
+function isSupportedYouTubeUrl(url: string | undefined): boolean {
+  return Boolean(
+    url?.startsWith('https://www.youtube.com/') ||
+      url?.startsWith('https://music.youtube.com/'),
+  );
+}
+
 async function handleMessage(
   message: ExtensionMessage,
   sender: chrome.runtime.MessageSender,
 ): Promise<unknown> {
+  if (sender.id !== chrome.runtime.id) {
+    throw new Error('Untrusted message sender.');
+  }
   switch (message.type) {
     case 'FETCH_YOUTUBE_METADATA': {
       const tabUrl = sender.tab?.url;
@@ -788,18 +811,26 @@ async function handleMessage(
       return { ok: true };
     }
     case 'PLAYER_UPDATE':
+      if (!isSupportedYouTubeUrl(sender.tab?.url)) {
+        throw new Error('Playback updates are only accepted from YouTube or YouTube Music.');
+      }
       await handlePlayerUpdate(message.payload, sender.tab?.id);
       return getStatus();
     case 'GET_STATUS':
+      requireExtensionPageSender(sender);
       return getStatus();
     case 'AUTH_BEGIN':
+      requireExtensionPageSender(sender);
       return beginAuthorization();
     case 'AUTH_FINISH':
+      requireExtensionPageSender(sender);
       return finishAuthorization();
     case 'SIGN_OUT':
+      requireExtensionPageSender(sender);
       await signOut();
       return { ok: true };
     case 'SET_ENABLED': {
+      requireExtensionPageSender(sender);
       const settings = await getSettings();
       await setSettings({ ...settings, enabled: message.enabled });
       await setLastMessage(
@@ -808,6 +839,7 @@ async function handleMessage(
       return { ok: true };
     }
     case 'SET_SCROBBLE_PERCENT': {
+      requireExtensionPageSender(sender);
       if (
         !Number.isInteger(message.percent) ||
         message.percent < 10 ||
@@ -824,8 +856,10 @@ async function handleMessage(
       return { ok: true };
     }
     case 'GET_QUEUE':
+      requireExtensionPageSender(sender);
       return getQueueSnapshot();
     case 'REMOVE_QUEUE_ITEM': {
+      requireExtensionPageSender(sender);
       if (!message.id || message.id.length > 500) {
         throw new Error('Invalid pending scrobble identifier.');
       }
@@ -840,6 +874,7 @@ async function handleMessage(
       return getStatus();
     }
     case 'RETRY_QUEUE':
+      requireExtensionPageSender(sender);
       await flushQueue();
       return getStatus();
     default:
