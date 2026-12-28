@@ -21,3 +21,10 @@ Actions -> Release -> Run workflow -> choose `bump` = `minor` or `major`.
 
 ## Updates for users
 Extensions have no silent installer. Chrome and Edge update installed extensions automatically from their stores (Chrome Web Store, Edge Add-ons) after you upload the new zip and it passes review. The GitHub zips are for store submission and manual or unpacked installs, which do not auto-update. A self-hosted `update_url` is not used: Chrome only honors it for policy-installed extensions on most platforms.
+
+
+## Ed25519 Checksum Signing Public Key
+Releases automatically sign `checksums-sha256.txt` → `checksums-sha256.txt.sig` using the repository's `UPDATE_SIGNING_PRIVATE_KEY` secret. Verify with:
+```sh
+node scripts/release/sign-checksums.mjs --verify checksums-sha256.txt checksums-sha256.txt.sig MCowBQYDK2VwAyEAjeRgJkVZQi5n7gFdB7PFPj0FpXkp6+o9OSyZ5+GSXlw=
+```
