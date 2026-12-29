@@ -14,3 +14,10 @@ extension/src/wasm/*
 *.swo
 .DS_Store
 Thumbs.db
+
+# Local AI agent instructions & skills
+AGENTS.md
+AGENT.md
+CLAUDE.md
+.agents/
+.claude/
