@@ -121,6 +121,8 @@ export type ExtensionMessage =
   | { type: 'SIGN_OUT' }
   | { type: 'SET_ENABLED'; enabled: boolean }
   | { type: 'SET_SCROBBLE_PERCENT'; percent: number }
+  | { type: 'SET_LOVE_SYNC'; enabled: boolean }
+  | { type: 'SET_BLOCKED_KEYWORDS'; keywords: string[] }
   | { type: 'GET_QUEUE' }
   | { type: 'REMOVE_QUEUE_ITEM'; id: string }
   | { type: 'RETRY_QUEUE' };
@@ -144,6 +146,8 @@ export interface ExtensionStatus {
   pendingAuthorization: boolean;
   enabled: boolean;
   scrobblePercent: number;
+  loveSyncEnabled: boolean;
+  blockedKeywords: string[];
   queueCount: number;
   lastMessage: string;
   currentTrack: {

@@ -30,6 +30,8 @@ interface Settings {
   pendingToken?: string;
   enabled?: boolean;
   scrobblePercent?: number;
+  loveSyncEnabled?: boolean;
+  blockedKeywords?: string[];
 }
 
 interface PlaybackState extends PlayerSnapshot {
@@ -72,7 +74,12 @@ function isStoredSettings(value: unknown): value is Settings {
     (value.enabled === undefined || typeof value.enabled === 'boolean') &&
     (value.scrobblePercent === undefined ||
       (typeof value.scrobblePercent === 'number' &&
-        Number.isFinite(value.scrobblePercent)))
+        Number.isFinite(value.scrobblePercent))) &&
+    (value.loveSyncEnabled === undefined ||
+      typeof value.loveSyncEnabled === 'boolean') &&
+    (value.blockedKeywords === undefined ||
+      (Array.isArray(value.blockedKeywords) &&
+        value.blockedKeywords.every((item) => typeof item === 'string')))
   );
 }
 
@@ -510,6 +517,10 @@ function isExtensionMessage(value: unknown): value is ExtensionMessage {
         value.percent <= 90 &&
         value.percent % 5 === 0
       );
+    case 'SET_LOVE_SYNC':
+      return typeof value.enabled === 'boolean';
+    case 'SET_BLOCKED_KEYWORDS':
+      return Array.isArray(value.keywords) && value.keywords.length <= 50;
     case 'REMOVE_QUEUE_ITEM':
       return (
         typeof value.id === 'string' &&
@@ -626,6 +637,16 @@ async function processPlayerUpdate(
   }
 
   const settings = await getSettings();
+  const combinedText = `${snapshot.title} ${snapshot.artist}`.toLowerCase();
+  if (
+    Array.isArray(settings.blockedKeywords) &&
+    settings.blockedKeywords.some((kw) => {
+      const cleaned = kw.trim().toLowerCase();
+      return cleaned.length > 0 && combinedText.includes(cleaned);
+    })
+  ) {
+    return;
+  }
   if (
     snapshot.playing &&
     !state.nowPlayingSent &&
@@ -708,6 +729,10 @@ async function getStatus(): Promise<ExtensionStatus> {
     pendingAuthorization: Boolean(settings.pendingToken),
     enabled: settings.enabled !== false,
     scrobblePercent,
+    loveSyncEnabled: settings.loveSyncEnabled !== false,
+    blockedKeywords: Array.isArray(settings.blockedKeywords)
+      ? settings.blockedKeywords.slice(0, 50)
+      : [],
     queueCount: queue.length,
     lastMessage:
       (messageData[LAST_MESSAGE_KEY] as string | undefined) ??
@@ -793,6 +818,10 @@ async function handleMessage(
         throw new Error('Invalid YouTube track love action.');
       }
 
+      const activeSettings = await getSettings();
+      if (activeSettings.loveSyncEnabled === false) {
+        return { ok: true, skipped: true };
+      }
       const metadata = await getYouTubeMetadata(message.videoId);
       if (metadata.isMusic !== true) {
         throw new Error('Last.fm love sync requires verified music metadata.');
@@ -852,6 +881,34 @@ async function handleMessage(
       await setSettings({ ...settings, scrobblePercent: message.percent });
       await setLastMessage(
         `Scrobble threshold set to ${message.percent}% of track length.`,
+      );
+      return { ok: true };
+    }
+    case 'SET_LOVE_SYNC': {
+      requireExtensionPageSender(sender);
+      const settings = await getSettings();
+      await setSettings({ ...settings, loveSyncEnabled: Boolean(message.enabled) });
+      await setLastMessage(
+        message.enabled
+          ? 'YouTube Like to Last.fm Love sync enabled.'
+          : 'YouTube Like to Last.fm Love sync disabled.',
+      );
+      return { ok: true };
+    }
+    case 'SET_BLOCKED_KEYWORDS': {
+      requireExtensionPageSender(sender);
+      const cleaned = Array.isArray(message.keywords)
+        ? message.keywords
+            .map((k) => String(k).trim())
+            .filter(Boolean)
+            .slice(0, 50)
+        : [];
+      const settings = await getSettings();
+      await setSettings({ ...settings, blockedKeywords: cleaned });
+      await setLastMessage(
+        cleaned.length > 0
+          ? `Ignoring ${cleaned.length} keyword${cleaned.length === 1 ? '' : 's'} when scrobbling.`
+          : 'Blocklist cleared.',
       );
       return { ok: true };
     }

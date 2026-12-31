@@ -43,6 +43,9 @@ function OptionsApp() {
   });
   const [thresholdPercent, setThresholdPercent] = useState(50);
   const [savedThresholdPercent, setSavedThresholdPercent] = useState(50);
+  const [loveSyncEnabled, setLoveSyncEnabled] = useState(true);
+  const [blockedInput, setBlockedInput] = useState('');
+  const [savedBlockedInput, setSavedBlockedInput] = useState('');
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,6 +59,10 @@ function OptionsApp() {
       setQueue(nextQueue);
       setThresholdPercent(nextStatus.scrobblePercent);
       setSavedThresholdPercent(nextStatus.scrobblePercent);
+      setLoveSyncEnabled(nextStatus.loveSyncEnabled !== false);
+      const nextBlocked = (nextStatus.blockedKeywords ?? []).join(', ');
+      setBlockedInput(nextBlocked);
+      setSavedBlockedInput(nextBlocked);
       setError(null);
     } catch (requestError) {
       setError(getErrorMessage(requestError));
@@ -104,6 +111,23 @@ function OptionsApp() {
         type: 'SET_SCROBBLE_PERCENT',
         percent: thresholdPercent,
       });
+    });
+
+  const toggleLoveSync = () =>
+    performAction('love-sync', async () => {
+      const next = !loveSyncEnabled;
+      await send({ type: 'SET_LOVE_SYNC', enabled: next });
+      setLoveSyncEnabled(next);
+    });
+
+  const saveBlockedKeywords = () =>
+    performAction('blocked', async () => {
+      const keywords = blockedInput
+        .split(/[,\n]/)
+        .map((k) => k.trim())
+        .filter(Boolean)
+        .slice(0, 50);
+      await send({ type: 'SET_BLOCKED_KEYWORDS', keywords });
     });
 
   const transition = prefersReducedMotion
@@ -231,6 +255,64 @@ function OptionsApp() {
                             ? 'Saving…'
                             : 'Save timing'}
                         </motion.button>
+                      </div>
+                    </section>
+                    <section className="card setting-card">
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20 }}>
+                        <div style={{ minWidth: 0, flex: '1 1 auto' }}>
+                          <strong>Sync YouTube Likes to Last.fm</strong>
+                          <p style={{ margin: '4px 0 0', fontSize: '0.84rem', opacity: 0.78 }}>
+                            Automatically love or unlove verified music tracks when you like them on YouTube.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          className={`button ${loveSyncEnabled ? 'button-primary' : 'button-quiet'}`}
+                          style={{ width: 'auto', minWidth: 72, flex: '0 0 auto' }}
+                          aria-pressed={loveSyncEnabled}
+                          disabled={busyAction !== null}
+                          onClick={() => void toggleLoveSync()}
+                        >
+                          {loveSyncEnabled ? 'On' : 'Off'}
+                        </button>
+                      </div>
+                    </section>
+                    <section className="card setting-card">
+                      <strong style={{ display: 'block', marginBottom: 4 }}>Ignore keywords or channels</strong>
+                      <p style={{ margin: '0 0 10px', fontSize: '0.84rem', opacity: 0.78 }}>
+                        Comma-separated words skipped if found in a video title or channel (e.g. tutorial, review, reaction).
+                      </p>
+                      <input
+                        type="text"
+                        value={blockedInput}
+                        onChange={(e) => setBlockedInput(e.target.value)}
+                        placeholder="tutorial, guitar lesson, reaction"
+                        style={{
+                          width: '100%',
+                          height: 40,
+                          borderRadius: 10,
+                          padding: '0 12px',
+                          border: '1px solid rgba(32, 26, 20, 0.22)',
+                          background: 'rgba(255, 255, 255, 0.8)',
+                          color: 'inherit',
+                          font: 'inherit',
+                          boxSizing: 'border-box',
+                        }}
+                      />
+                      <div className="setting-card-footer">
+                        <span>
+                          {blockedInput === savedBlockedInput
+                            ? 'Filter list is up to date.'
+                            : 'You have unsaved filter changes.'}
+                        </span>
+                        <button
+                          type="button"
+                          className="button button-primary settings-save"
+                          disabled={blockedInput === savedBlockedInput || busyAction === 'blocked'}
+                          onClick={() => void saveBlockedKeywords()}
+                        >
+                          {busyAction === 'blocked' ? 'Saving…' : 'Save filters'}
+                        </button>
                       </div>
                     </section>
                     <section className="card setting-card account-summary">
