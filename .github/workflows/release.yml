@@ -147,7 +147,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag "$RELEASE_TAG" "$GITHUB_SHA"
           git push origin "refs/tags/${RELEASE_TAG}"
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: Trackmark ${{ needs.prepare.outputs.version }}
